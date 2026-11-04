@@ -1,0 +1,156 @@
+@import "tailwindcss";
+
+@theme {
+  --color-oatmeal: #F7F3EE;
+  --color-oatmeal-50: #FCFAF7;
+  --color-oatmeal-100: #F7F3EE;
+  --color-oatmeal-200: #EFE7DC;
+  --color-oatmeal-300: #E4D7C5;
+  --color-oatmeal-400: #D5C3A9;
+
+  --color-burgundy: #43171D;
+  --color-burgundy-900: #2A0D11;
+  --color-burgundy-800: #43171D;
+  --color-burgundy-700: #5A2027;
+  --color-burgundy-600: #752A34;
+
+  --color-gold: #C59B4B;
+  --color-gold-light: #DFBD78;
+  --color-gold-dark: #9E772F;
+
+  --color-parchment: #EFECE6;
+  --color-charcoal: #1E1917;
+
+  --font-serif: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", sans-serif;
+}
+
+/* Custom Banarasi Textile Patterns & Architectural Masks */
+.textile-crimson-gold {
+  background-color: #832729;
+  background-image: 
+    radial-gradient(#E5BD68 18%, transparent 20%),
+    radial-gradient(#E5BD68 18%, transparent 20%);
+  background-size: 28px 28px;
+  background-position: 0 0, 14px 14px;
+}
+
+.textile-indigo-gold {
+  background-color: #172B4D;
+  background-image: 
+    radial-gradient(#E5BD68 18%, transparent 20%),
+    radial-gradient(#E5BD68 18%, transparent 20%);
+  background-size: 26px 26px;
+  background-position: 0 0, 13px 13px;
+}
+
+.textile-ochre-gold {
+  background-color: #BA7C28;
+  background-image: 
+    radial-gradient(#F9E4B7 18%, transparent 20%),
+    radial-gradient(#F9E4B7 18%, transparent 20%);
+  background-size: 26px 26px;
+  background-position: 0 0, 13px 13px;
+}
+
+.textile-ivory-silver {
+  background-color: #E2DDD5;
+  background-image: 
+    radial-gradient(#9B8E7D 18%, transparent 20%),
+    radial-gradient(#9B8E7D 18%, transparent 20%);
+  background-size: 26px 26px;
+  background-position: 0 0, 13px 13px;
+}
+
+/* Zari Border Diagonal Band Overlay */
+.zari-border-diagonal {
+  background: repeating-linear-gradient(
+    45deg,
+    #C59B4B,
+    #C59B4B 6px,
+    #8E6C29 6px,
+    #8E6C29 12px,
+    #E8CF8C 12px,
+    #E8CF8C 18px
+  );
+  box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.25);
+}
+
+.zari-border-horizontal {
+  background: repeating-linear-gradient(
+    90deg,
+    #C59B4B,
+    #C59B4B 8px,
+    #A27C2E 8px,
+    #A27C2E 16px,
+    #E8CF8C 16px,
+    #E8CF8C 24px
+  );
+}
+
+/* Roman / Mughal Arch Shape */
+.arch-mask {
+  border-top-left-radius: 200px;
+  border-top-right-radius: 200px;
+}
+
+/* Smooth luxury transitions & typography rendering */
+* {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  background-color: #F7F3EE;
+  color: #1E1917;
+}
+
+/* Premium Gold Accent Utilities & Typography */
+.gold-glow {
+  box-shadow: 0 4px 20px rgba(197, 155, 75, 0.28);
+}
+
+.gold-metallic-text {
+  background: linear-gradient(135deg, #6E4912 0%, #A67828 25%, #CE9E42 50%, #8E6520 75%, #5E3D0D 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  display: inline-block;
+}
+
+.gold-luminous-text {
+  background: linear-gradient(135deg, #FFF0D4 0%, #ECCB8A 35%, #DFC694 60%, #B88E3E 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  display: inline-block;
+}
+
+.gold-subtle-shimmer {
+  background: linear-gradient(90deg, #C59B4B 0%, #F5E5C9 50%, #C59B4B 100%);
+  background-size: 200% auto;
+}
+
+.gold-serif-accent {
+  color: #966E28;
+}
+
+/* Running Banner / Ad Ticker Marquee */
+@keyframes marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: marquee 75s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
