@@ -1,6 +1,6 @@
 import React from 'react';
 import { Product } from '../types';
-import { Heart, Clock } from 'lucide-react';
+import { Heart, Clock, Sparkles } from 'lucide-react';
 
 interface ProductCardProps {
   product: Product;
@@ -44,38 +44,51 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
           <button 
             onClick={onToggleFavorite}
-            aria-label="Add to trousseau" 
+            aria-label="Add to Wishlist" 
             className="w-8 h-8 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center text-charcoal/70 hover:text-burgundy transition-colors border border-gold/20 cursor-pointer flex-shrink-0"
           >
             <Heart className={`w-3.5 h-3.5 transition-colors ${isFavorite ? 'fill-burgundy text-burgundy' : ''}`} />
           </button>
         </div>
 
-        <div className="absolute inset-0 overflow-hidden">
-          <img 
-            src={product.image} 
-            alt={product.alt} 
-            className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105" 
-            onError={(e) => {
-              (e.target as HTMLImageElement).src = '/assets/aistudio/screen_f538f881.png';
-            }}
-          />
+        <div className="absolute inset-0 overflow-hidden bg-[#ECE4D8] flex items-center justify-center">
+          {product.image ? (
+            <img 
+              src={product.image} 
+              alt={product.alt || product.name} 
+              className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105" 
+            />
+          ) : (
+            <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-gradient-to-b from-[#FAF7F2] to-[#ECE4D8]">
+              <div className="w-12 h-12 rounded-full bg-gold/15 border border-gold/40 flex items-center justify-center text-gold-dark mb-2">
+                <Sparkles className="w-5 h-5 text-gold" />
+              </div>
+              <span className="font-serif text-sm text-charcoal/80 font-medium line-clamp-2">
+                {product.name || 'Pure Silk Piece'}
+              </span>
+              <span className="text-[9.5px] uppercase tracking-widest text-charcoal/40 mt-1">
+                {product.subCategory || product.fabric || 'Handloom'}
+              </span>
+            </div>
+          )}
           <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/60 to-transparent pointer-events-none"></div>
         </div>
 
         <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center pointer-events-none z-10">
           <span className="px-5 py-2.5 rounded-full bg-white/95 text-burgundy text-[10px] tracking-[0.22em] uppercase font-semibold border border-gold/50 shadow-lg transform translate-y-2 group-hover:translate-y-0 transition-transform">
-            {isOutOfStock ? 'Examine & Waitlist' : 'Examine Weave'}
+            {isOutOfStock ? 'View & Notify Me' : 'Quick View'}
           </span>
         </div>
 
         <div className="z-10 flex items-center justify-between text-[10px] text-white pt-2.5 font-sans tracking-wide">
-          <span className="bg-black/40 backdrop-blur-sm px-2 py-0.5 rounded-full">
-            {product.daysOnLoom} days on loom
+          <span className="bg-black/50 backdrop-blur-sm px-2.5 py-0.5 rounded-full">
+            {product.subCategory || product.fabric || 'Pure Silk'}
           </span>
-          <span className="font-medium text-gold-light tracking-widest uppercase bg-black/40 backdrop-blur-sm px-2 py-0.5 rounded-full">
-            {product.weaveType}
-          </span>
+          {product.isBestseller && (
+            <span className="font-medium text-gold-light tracking-widest uppercase bg-burgundy/90 backdrop-blur-sm px-2.5 py-0.5 rounded-full border border-gold/40">
+              ★ Bestseller
+            </span>
+          )}
         </div>
       </div>
 

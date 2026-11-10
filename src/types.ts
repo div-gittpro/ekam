@@ -9,7 +9,7 @@ export interface Product {
   weaveType: string;
   fabric: string;
   category: 'sarees' | 'blouses' | 'new-arrivals' | 'bestsellers';
-  subCategory?: 'ready-made' | 'unstitched';
+  subCategory?: string;
   occasion: string;
   technique: string;
   image: string;
@@ -52,4 +52,4 @@ export interface CartItem {
   quantity: number;
 }
 
-export type Page = 'home' | 'new-arrivals' | 'sarees' | 'blouses' | 'admin';
+export type Page = 'home' | 'new-arrivals' | 'sarees' | 'blouses' | 'bestsellers' | 'admin';
