@@ -1,0 +1,309 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title class="">HOUSE OF EKAM — Handloom &amp; Textile Heritage</title>
+<!-- Tailwind CSS CDN with forms and container queries plugins -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Google Fonts for Luxury Editorial Typography -->
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,500;1,600&amp;family=Plus+Jakarta+Sans:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
+<!-- Tailwind Configuration -->
+<script data-purpose="tailwind-config">
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            oatmeal: {
+              DEFAULT: '#F7F3EE',
+              50: '#FCFAF7',
+              100: '#F7F3EE',
+              200: '#EFE7DC',
+              300: '#E4D7C5',
+              400: '#D5C3A9',
+            },
+            burgundy: {
+              DEFAULT: '#43171D',
+              900: '#2A0D11',
+              800: '#43171D',
+              700: '#5A2027',
+              600: '#752A34',
+            },
+            gold: {
+              DEFAULT: '#C59B4B',
+              light: '#DFBD78',
+              dark: '#9E772F',
+            },
+            parchment: '#EFECE6',
+            charcoal: '#1E1917',
+          },
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+<!-- Custom CSS for Banarasi Textile SVG Patterns & Arch Styles -->
+<style data-purpose="textile-patterns">
+    .textile-crimson-gold {
+      background-color: #832729;
+      background-image: 
+        radial-gradient(#E5BD68 18%, transparent 20%),
+        radial-gradient(#E5BD68 18%, transparent 20%);
+      background-size: 28px 28px;
+      background-position: 0 0, 14px 14px;
+    }
+
+    .textile-indigo-gold {
+      background-color: #172B4D;
+      background-image: 
+        radial-gradient(#E5BD68 18%, transparent 20%),
+        radial-gradient(#E5BD68 18%, transparent 20%);
+      background-size: 26px 26px;
+      background-position: 0 0, 13px 13px;
+    }
+
+    .textile-ochre-gold {
+      background-color: #BA7C28;
+      background-image: 
+        radial-gradient(#F9E4B7 18%, transparent 20%),
+        radial-gradient(#F9E4B7 18%, transparent 20%);
+      background-size: 26px 26px;
+      background-position: 0 0, 13px 13px;
+    }
+
+    .textile-ivory-silver {
+      background-color: #E2DDD5;
+      background-image: 
+        radial-gradient(#9B8E7D 18%, transparent 20%),
+        radial-gradient(#9B8E7D 18%, transparent 20%);
+      background-size: 26px 26px;
+      background-position: 0 0, 13px 13px;
+    }
+
+    /* Zari Border Diagonal Band Overlay */
+    .zari-border-diagonal {
+      background: repeating-linear-gradient(
+        45deg,
+        #C59B4B,
+        #C59B4B 6px,
+        #8E6C29 6px,
+        #8E6C29 12px,
+        #E8CF8C 12px,
+        #E8CF8C 18px
+      );
+      box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.25);
+    }
+
+    .zari-border-horizontal {
+      background: repeating-linear-gradient(
+        90deg,
+        #C59B4B,
+        #C59B4B 8px,
+        #A27C2E 8px,
+        #A27C2E 16px,
+        #E8CF8C 16px,
+        #E8CF8C 24px
+      );
+    }
+
+    /* Roman / Mughal Arch Shape */
+    .arch-mask {
+      border-top-left-radius: 260px;
+      border-top-right-radius: 260px;
+    }
+
+    /* Smooth luxury transitions */
+    * {
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+  </style>
+</head>
+<body class="bg-oatmeal text-charcoal font-sans selection:bg-gold/30 selection:text-burgundy min-h-screen">
+<!-- BEGIN: AnnouncementBar -->
+<div class="bg-burgundy text-[#E8D9C8] text-xs tracking-[0.22em] uppercase py-2.5 px-4 text-center border-b border-burgundy-700/50 flex items-center justify-center gap-3" data-purpose="announcement-banner"><span class="text-[9px] text-gold tracking-[0.3em] opacity-80">✦</span><p class="font-normal font-sans text-[10px] sm:text-[11px] tracking-[0.28em] text-[#EFE7DC]">VARANASI LOOMS ACTIVE &nbsp;·&nbsp; THE MONSOON ARCHIVE 2026 &nbsp;·&nbsp; CERTIFIED 100% PURE MULBERRY SILK</p><span class="text-[9px] text-gold tracking-[0.3em] opacity-80">✦</span></div>
+<!-- END: AnnouncementBar -->
+<!-- BEGIN: MainHeader -->
+<header class="w-full border-b border-[#E6DCCE] sticky top-0 bg-oatmeal/95 backdrop-blur-md z-40 transition-colors" data-purpose="site-navigation">
+  <div class="border-b border-[#DECFC0]/50">
+    <div class="max-w-[1400px] mx-auto px-6 lg:px-12 py-5 flex items-center justify-between">
+      <div class="flex-1 flex items-center gap-6 text-[10px] tracking-[0.24em] uppercase text-charcoal/70">
+        <span class="hidden lg:inline text-gold-dark font-serif italic text-xs tracking-normal">The Art of Banaras</span>
+        <a href="#weavers" class="hidden sm:inline hover:text-burgundy transition-colors">Guild Provenance</a>
+        <a href="#concierge" class="hidden md:inline hover:text-burgundy transition-colors">Private Salon</a>
+      </div>
+      <div class="flex-shrink-0 text-center px-4">
+        <a class="font-serif text-3xl md:text-4xl tracking-[0.38em] uppercase text-[#241718] font-normal hover:opacity-85 transition-opacity inline-block pl-2" href="#">HOUSE OF EKAM</a>
+        <div class="flex items-center justify-center gap-2 mt-1">
+          <span class="h-[1px] w-6 bg-gold/50"></span>
+          <span class="text-[8px] tracking-[0.32em] text-gold-dark uppercase font-sans font-medium">Banaras · Estd. 1948</span>
+          <span class="h-[1px] w-6 bg-gold/50"></span>
+        </div>
+      </div>
+      <div class="flex-1 flex items-center justify-end space-x-6 sm:space-x-7 text-[11px] tracking-[0.18em] uppercase font-medium text-charcoal/80">
+        <button aria-label="Search Archive" class="hover:text-burgundy transition-colors flex items-center gap-2 group py-1">
+          <svg class="w-3.5 h-3.5 stroke-[1.5] group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+          <span class="hidden sm:inline text-[10px] tracking-[0.2em]">Search</span>
+        </button>
+        <button aria-label="Account" class="hover:text-burgundy transition-colors hidden sm:flex items-center gap-1.5 py-1">
+          <svg class="w-3.5 h-3.5 stroke-[1.5]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+          <span class="text-[10px] tracking-[0.2em]">Salon</span>
+        </button>
+        <a class="flex items-center gap-2 group py-1" href="#bag">
+          <svg class="w-3.5 h-3.5 stroke-[1.5] group-hover:text-burgundy transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25c-.669 0-1.189-.578-1.119-1.243l1.263-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007zM8.625 10.5a.375.375 0 11-.75 0 .375.375 0 01.75 0zm7.5 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+          <span class="hover:text-burgundy transition-colors text-[10px] tracking-[0.2em] hidden sm:inline">Trousseau</span>
+          <span class="bg-burgundy text-[#FAF4ED] text-[9px] font-sans font-medium px-2 py-0.5 rounded-full inline-flex items-center justify-center min-w-[18px] border border-gold/30">1</span>
+        </a>
+      </div>
+    </div>
+  </div>
+  <nav class="max-w-[1400px] mx-auto px-6 lg:px-12">
+    <div class="flex items-center justify-center space-x-10 sm:space-x-12 py-3.5 text-[11px] tracking-[0.24em] uppercase font-medium text-charcoal/80">
+      <a class="hover:text-burgundy transition-colors duration-200 py-1 border-b-2 border-transparent hover:border-burgundy" href="#new-arrivals">New Arrivals</a>
+      <a class="hover:text-burgundy transition-colors duration-200 py-1 border-b-2 border-transparent hover:border-burgundy flex items-center gap-1.5" href="#sarees">
+        <span class="">Sarees</span>
+        <svg class="w-2.5 h-2.5 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19.5 8.25l-7.5 7.5-7.5-7.5" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+      </a>
+      <a class="hover:text-burgundy transition-colors duration-200 py-1 border-b-2 border-transparent hover:border-burgundy flex items-center gap-1.5" href="#blouses">
+        <span class="">Blouses</span>
+        <svg class="w-2.5 h-2.5 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19.5 8.25l-7.5 7.5-7.5-7.5" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+      </a>
+      <a class="hover:text-burgundy transition-colors duration-200 py-1 border-b-2 border-transparent hover:border-burgundy" href="#best-sellers">Best Sellers</a>
+    </div>
+    <div class="hidden md:flex items-center justify-center gap-6 py-2 border-t border-[#E6DCCE]/60 text-[9px] tracking-[0.22em] uppercase text-charcoal/60">
+      <span class="text-gold-dark font-serif italic text-xs tracking-normal lowercase pr-1 font-normal">curations:</span>
+      <a href="#catalog" class="hover:text-burgundy transition-colors">Katan &amp; Tanchoi</a>
+      <span class="opacity-30">·</span>
+      <a href="#catalog" class="hover:text-burgundy transition-colors">Kora Organza &amp; Tissue</a>
+      <span class="opacity-30">·</span>
+      <a href="#catalog" class="hover:text-burgundy transition-colors">Ready-Made Blouses</a>
+      <span class="opacity-30">·</span>
+      <a href="#catalog" class="hover:text-burgundy transition-colors">Unstitched Cloth Pieces</a>
+      <span class="opacity-30">·</span>
+      <a href="#catalog" class="hover:text-burgundy transition-colors">Chanderi &amp; Kota Doria</a>
+    </div>
+  </nav>
+</header>
+<!-- END: MainHeader -->
+<!-- BEGIN: HeroSection -->
+<section class="relative overflow-hidden pt-8 pb-16 lg:pt-14 lg:pb-24 border-b border-[#E6DCCE]" data-purpose="hero-banner">
+<div class="max-w-[1400px] mx-auto px-6 lg:px-12">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+<!-- Left Column: Editorial Manifesto & CTAs (Cols 1-7) -->
+<div class="lg:col-span-7 flex flex-col justify-center pr-0 lg:pr-6" data-purpose="hero-copy"><div class="flex items-center gap-3 text-burgundy text-[10px] tracking-[0.3em] font-medium uppercase mb-6"><span class="w-9 h-[1px] bg-gold"></span><span class="text-gold-dark font-sans tracking-[0.32em]">HAUTE COUTURE HANDLOOM &nbsp;·&nbsp; MONSOON 2026</span></div><h1 class="font-serif text-5xl sm:text-6xl md:text-7xl lg:text-[88px] leading-[0.96] text-[#241718] font-normal tracking-tight mb-8">Woven slowly,<br><span class="font-serif italic font-light text-burgundy">worn forever.</span></h1><p class="text-charcoal/70 text-base sm:text-lg max-w-xl font-light leading-relaxed mb-10">Authentic Banarasi brocades and whisper-soft Tanchoi silks, created across 212 heritage pit-looms in Varanasi. Each weave is a sovereign heirloom, traceable to the master weaver's thumbprint.</p><div class="flex flex-wrap items-center gap-5 mb-14 sm:mb-16"><a class="inline-flex items-center justify-center gap-3 px-9 py-4 bg-burgundy hover:bg-burgundy-900 text-[#FAF6F0] rounded-full text-[11px] font-medium tracking-[0.22em] uppercase transition-all duration-300 shadow-md hover:shadow-lg border border-gold/30 group" href="#catalog"><span class="">Explore Collection</span><span class="transition-transform group-hover:translate-x-1.5 text-gold">⟶</span></a><a class="inline-flex items-center justify-center px-7 py-4 text-[11px] font-medium tracking-[0.22em] uppercase text-charcoal hover:text-burgundy border border-[#D5C7B5] hover:border-burgundy rounded-full transition-all" href="#weavers">The Weaver Guild</a></div><div class="grid grid-cols-3 gap-6 pt-8 border-t border-[#DECFC0] max-w-lg" data-purpose="provenance-metrics"><div><p class="font-serif text-3xl sm:text-4xl text-charcoal font-normal tracking-tight leading-none mb-1.5">212</p><p class="text-[10px] text-charcoal/60 tracking-[0.18em] uppercase leading-snug font-sans">Master Guild Looms</p></div><div><p class="font-serif text-3xl sm:text-4xl text-charcoal font-normal tracking-tight leading-none mb-1.5">21</p><p class="text-[10px] text-charcoal/60 tracking-[0.18em] uppercase leading-snug font-sans">Days of Hand-Jacquard</p></div><div><p class="font-serif text-3xl sm:text-4xl text-charcoal font-normal tracking-tight leading-none mb-1.5">70%</p><p class="text-[10px] text-charcoal/60 tracking-[0.18em] uppercase leading-snug font-sans">Direct Artisan Sovereign</p></div></div></div>
+<!-- Right Column: Hero Visual Arch Artwork + Artisan Card (Cols 8-12) -->
+<div class="lg:col-span-5 relative flex justify-center items-center" data-purpose="hero-artwork-composition"><div class="relative w-full max-w-[420px] h-[540px] sm:h-[600px] arch-mask overflow-hidden shadow-2xl bg-[#7C2224] border-4 border-[#DFC694]/50 flex flex-col justify-end ring-1 ring-gold/40 ring-offset-4 ring-offset-oatmeal"><img src="https://lh3.googleusercontent.com/aida-public/AB6AXuCcVwiVuSC3KpdoLyjrV3j6LkBEDAUwfjLp3mbz9v9z5vE_65iJMFk9LqxQM6mWUxwhHovh4yz_V2m0fPTh_TQqnAU-GCqMomezaXEqZk_IMA0alZDK6qRPjDdYMsNDlpc4EaBVG9a7l2X0tgGYm0hxoBeaMciVcy5vjA_6Pyb-bIuJxWeIuzDx-rHSafv17Q6sLd8jl0IUcHZIPxOM_RppRlU_wWMRdrHRewswKao" alt="Editorial haute couture portrait of a graceful Indian woman model wearing a rich deep crimson red and maroon Banarasi silk saree" class="absolute inset-0 w-full h-full object-cover object-top transition-transform duration-700 hover:scale-105"><div class="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-black/60 via-black/15 to-transparent pointer-events-none"></div><div class="absolute top-9 left-1/2 -translate-x-1/2 text-center text-gold-light text-[9px] tracking-[0.34em] uppercase bg-burgundy-900/80 backdrop-blur-md px-5 py-2 rounded-full border border-gold/40 shadow-lg flex items-center gap-2"><span class="text-[8px] text-gold">✦</span><span class="">KORA ARCHIVE · SHIKARGAH KATAN</span><span class="text-[8px] text-gold">✦</span></div></div><div class="absolute -bottom-5 sm:bottom-6 left-2 sm:-left-8 bg-white/95 backdrop-blur-md rounded-2xl p-4 sm:p-5 shadow-2xl border border-gold/30 flex items-center gap-3.5 max-w-[290px] z-20 transition-transform hover:-translate-y-1" data-purpose="artisan-badge"><div class="w-12 h-12 rounded-full bg-burgundy text-gold-light flex items-center justify-center font-serif text-xl font-normal border border-gold/40 shadow-inner flex-shrink-0">AR</div><div><span class="text-[8px] tracking-[0.24em] uppercase text-gold-dark font-sans font-semibold block mb-0.5">MASTER WEAVER GUILD</span><h4 class="text-xs font-semibold text-charcoal tracking-wide flex items-center gap-1.5 font-serif">Abdul Rehman <span class="text-charcoal/50 font-normal font-sans text-[10px]">· Madanpura</span></h4><p class="text-[10px] text-charcoal/60 mt-0.5 tracking-tight font-sans">3rd-gen weaver of Lohta royal brocades</p></div></div></div>
+</div>
+</div>
+</section>
+<!-- END: HeroSection -->
+<!-- BEGIN: CatalogSection -->
+<section class="py-16 lg:py-24 max-w-[1400px] mx-auto px-6 lg:px-12" data-purpose="product-catalog" id="catalog">
+<!-- Section Header & Filter Navigation (Matches reference https://lh3.googleusercontent.com/aida-public/AB6AXuDjTqyBd2A1h4xD8_22APFVPJgTU_Y8_wyogF38iHA_160d8lzud_LDHcy-hk_pzX16QBa6L2Bq1moULb1ZHpgNhpsJWftp7Ch6GP0iBxLZnzNq0uYD-8y2ZRhXF3Zy69Oer4WTYvBFv8pKCZbMQm-UhTM-aI5W4p6gkFhS-IopSijcQKQWP-Ze7QCJ4aQrIZlze9NJkr3amafm2YfbWGJoVD0jSC9_qtbZy7eydJM9mtjEv4x4xrDt) -->
+<div class="flex flex-col gap-6 mb-12">
+  <div class="flex flex-col md:flex-row md:items-end justify-between gap-6">
+    <div>
+      <div class="flex items-center gap-2 mb-2">
+        <span class="text-[9px] text-gold">✦</span>
+        <span class="text-[10px] tracking-[0.3em] uppercase text-charcoal/60 font-medium font-sans">CURATED SALON EDITIONS</span>
+      </div>
+      <h2 class="font-serif text-4xl sm:text-5xl text-[#241718] font-normal">New on <span class="italic text-burgundy font-serif font-light">the loom</span></h2>
+    </div>
+    <div class="flex flex-wrap items-center gap-2.5">
+      <button class="px-6 py-2.5 rounded-full bg-burgundy text-[#F9F6F0] text-[11px] font-medium tracking-[0.18em] uppercase border border-gold/30 shadow-xs">All</button>
+      <button class="px-6 py-2.5 rounded-full bg-white/80 hover:bg-[#EFE7DC] text-charcoal text-[11px] font-medium tracking-[0.18em] uppercase border border-[#DFD5C7] transition-colors">New Arrivals</button>
+      <button class="px-6 py-2.5 rounded-full bg-white/80 hover:bg-[#EFE7DC] text-charcoal text-[11px] font-medium tracking-[0.18em] uppercase border border-[#DFD5C7] transition-colors">Sarees</button>
+      <button class="px-6 py-2.5 rounded-full bg-white/80 hover:bg-[#EFE7DC] text-charcoal text-[11px] font-medium tracking-[0.18em] uppercase border border-[#DFD5C7] transition-colors">Blouses (Ready-Made &amp; Fabric)</button>
+      <button class="px-6 py-2.5 rounded-full bg-white/80 hover:bg-[#EFE7DC] text-charcoal text-[11px] font-medium tracking-[0.18em] uppercase border border-[#DFD5C7] transition-colors">Bestsellers</button>
+    </div>
+  </div>
+  <div class="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-[#DECFC0]/60 text-[10px] tracking-[0.18em] uppercase text-charcoal/70">
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="font-semibold text-burgundy tracking-[0.2em] mr-1">Refine by:</span>
+      <button class="px-3.5 py-1.5 rounded-full bg-white/70 border border-[#DECFC0] hover:border-burgundy transition-colors flex items-center gap-1.5 text-charcoal">
+        <span class="">Fabric: All Weaves</span>
+        <svg class="w-2.5 h-2.5 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19.5 8.25l-7.5 7.5-7.5-7.5" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+      </button>
+      <button class="px-3.5 py-1.5 rounded-full bg-white/70 border border-[#DECFC0] hover:border-burgundy transition-colors flex items-center gap-1.5 text-charcoal">
+        <span class="">Technique: Katan / Kadhua / Tanchoi</span>
+        <svg class="w-2.5 h-2.5 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19.5 8.25l-7.5 7.5-7.5-7.5" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+      </button>
+      <button class="px-3.5 py-1.5 rounded-full bg-white/70 border border-[#DECFC0] hover:border-burgundy transition-colors flex items-center gap-1.5 text-charcoal">
+        <span class="">Occasion: Wedding &amp; Festive</span>
+        <svg class="w-2.5 h-2.5 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19.5 8.25l-7.5 7.5-7.5-7.5" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+      </button>
+    </div>
+    <div class="flex items-center gap-2 text-charcoal/60">
+      <span class="text-[9px] tracking-[0.24em]">4 HEIRLOOM WEAVES AVAILABLE</span>
+    </div>
+  </div>
+</div>
+<!-- Product Grid: 4 Columns (Detailed in https://lh3.googleusercontent.com/aida-public/AB6AXuDjTqyBd2A1h4xD8_22APFVPJgTU_Y8_wyogF38iHA_160d8lzud_LDHcy-hk_pzX16QBa6L2Bq1moULb1ZHpgNhpsJWftp7Ch6GP0iBxLZnzNq0uYD-8y2ZRhXF3Zy69Oer4WTYvBFv8pKCZbMQm-UhTM-aI5W4p6gkFhS-IopSijcQKQWP-Ze7QCJ4aQrIZlze9NJkr3amafm2YfbWGJoVD0jSC9_qtbZy7eydJM9mtjEv4x4xrDt) -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-7 lg:gap-8" data-purpose="product-grid">
+<!-- CARD 1: Neelambari Katan (Indigo & Pure Zari) -->
+<article class="group flex flex-col" data-purpose="product-card"><div class="relative aspect-[3/4] rounded-2xl overflow-hidden bg-[#ECE4D8] p-5 flex flex-col justify-between border border-gold/20 shadow-sm transition-all duration-300 group-hover:shadow-md group-hover:border-gold/40"><div class="flex justify-between items-start z-10"><span class="bg-white/90 backdrop-blur-sm text-burgundy text-[9px] tracking-[0.2em] font-semibold uppercase px-3 py-1 rounded-full border border-gold/30 shadow-xs">Handspun</span><button aria-label="Add to trousseau" class="w-8 h-8 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center text-charcoal/70 hover:text-burgundy transition-colors border border-charcoal/5"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"></path></svg></button></div><div class="absolute inset-0 overflow-hidden"><img src="https://lh3.googleusercontent.com/aida-public/AB6AXuB0TQxTTpblDcnTbeS3-1XUI-GCgnJI82yX9MOl5SDC5iYkzDHR4I7pKXVRh_2HYlRC4hOV2CHuJCDTm2Ov2z27pvvmi0mXCj9vkqnXM42cq7rU8UEDB1SGbV-EZpdozqM72eXR0hkHKxiV30IWcmFTPaeQFbGRVTSJ-lksGMXmF63cp24MLoS-Xb37OTbOy-2iHiYE_Z4y44dFVEekcCeZ8kLNvvkZGIdQdhbmPf8" alt="Neelambari Katan - Royal navy blue and gold woven Banarasi silk saree" class="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"><div class="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/60 to-transparent pointer-events-none"></div></div><div class="z-10 flex items-center justify-between text-[10px] text-white pt-2.5 font-sans tracking-wide"><span class="bg-black/40 backdrop-blur-sm px-2 py-0.5 rounded-full">26 days on loom</span><span class="font-medium text-gold-light tracking-widest uppercase bg-black/40 backdrop-blur-sm px-2 py-0.5 rounded-full">Pure Mulberry Katan</span></div></div><div class="pt-4 flex flex-col"><div class="flex items-baseline justify-between mb-1"><h3 class="font-serif text-xl text-charcoal font-normal group-hover:text-burgundy transition-colors">Neelambari Katan</h3><span class="font-serif text-lg text-charcoal font-medium">₹24,500</span></div><div class="flex items-center justify-between mt-1"><span class="text-[11px] text-charcoal/50 font-sans tracking-wide">GI Certified · 3 shades</span><div class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded-full bg-[#182B49] border-2 border-gold/40 shadow-xs"></span><span class="w-3.5 h-3.5 rounded-full bg-[#7D2228] border border-white shadow-xs"></span><span class="w-3.5 h-3.5 rounded-full bg-[#324F3F] border border-white shadow-xs"></span></div></div></div></article>
+<!-- CARD 2: Gulnar Tanchoi (Crimson & Gold - Hero Feature) -->
+<article class="group flex flex-col" data-purpose="product-card"><div class="relative aspect-[3/4] rounded-2xl overflow-hidden bg-[#ECE4D8] p-5 flex flex-col justify-between border border-gold/30 shadow-sm transition-all duration-300 group-hover:shadow-md group-hover:border-gold/50"><div class="flex justify-between items-start z-10"><span class="bg-burgundy text-[#FAF4ED] text-[9px] tracking-[0.2em] font-semibold uppercase px-3 py-1 rounded-full border border-gold/40 shadow-xs">Bestseller · Heirloom</span><button aria-label="Add to trousseau" class="w-8 h-8 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center text-charcoal/70 hover:text-burgundy transition-colors border border-charcoal/5"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"></path></svg></button></div><div class="absolute inset-0 overflow-hidden"><img src="https://lh3.googleusercontent.com/aida-public/AB6AXuCcVwiVuSC3KpdoLyjrV3j6LkBEDAUwfjLp3mbz9v9z5vE_65iJMFk9LqxQM6mWUxwhHovh4yz_V2m0fPTh_TQqnAU-GCqMomezaXEqZk_IMA0alZDK6qRPjDdYMsNDlpc4EaBVG9a7l2X0tgGYm0hxoBeaMciVcy5vjA_6Pyb-bIuJxWeIuzDx-rHSafv17Q6sLd8jl0IUcHZIPxOM_RppRlU_wWMRdrHRewswKao" alt="Gulnar Tanchoi - Crimson red and maroon Banarasi silk saree" class="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"><div class="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/60 to-transparent pointer-events-none"></div></div><div class="z-10 flex items-center justify-between text-[10px] text-white pt-2.5 font-sans tracking-wide"><span class="bg-black/40 backdrop-blur-sm px-2 py-0.5 rounded-full">28 days on loom</span><span class="font-medium text-gold-light tracking-widest uppercase bg-black/40 backdrop-blur-sm px-2 py-0.5 rounded-full">Satin Tanchoi</span></div></div><div class="pt-4 flex flex-col"><div class="flex items-baseline justify-between mb-1"><h3 class="font-serif text-xl text-charcoal font-normal group-hover:text-burgundy transition-colors">Gulnar Tanchoi</h3><span class="font-serif text-lg text-charcoal font-medium">₹31,200</span></div><div class="flex items-center justify-between mt-1"><span class="text-[11px] text-charcoal/50 font-sans tracking-wide">GI Certified · 2 shades</span><div class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded-full bg-[#822328] border-2 border-gold/40 shadow-xs"></span><span class="w-3.5 h-3.5 rounded-full bg-[#351C2C] border border-white shadow-xs"></span></div></div></div></article>
+<!-- CARD 3: Kesar Kadhua (Saffron Gold) -->
+<article class="group flex flex-col" data-purpose="product-card"><div class="relative aspect-[3/4] rounded-2xl overflow-hidden bg-[#ECE4D8] p-5 flex flex-col justify-between border border-gold/20 shadow-sm transition-all duration-300 group-hover:shadow-md group-hover:border-gold/40"><div class="flex justify-between items-start z-10"><span class="bg-[#8E6322] text-[#FCFAF7] text-[9px] tracking-[0.2em] font-semibold uppercase px-3 py-1 rounded-full border border-gold/30 shadow-xs">Mastergrade</span><button aria-label="Add to trousseau" class="w-8 h-8 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center text-charcoal/70 hover:text-burgundy transition-colors border border-charcoal/5"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"></path></svg></button></div><div class="absolute inset-0 overflow-hidden"><img src="https://lh3.googleusercontent.com/aida-public/AB6AXuCXoFLuG6qIbruULw3TZxtfhT5H7aC6A6H8pIfUL12vqpJ7tdadd0YsMQl91X_xKdomSyNVl7gDUC09j_1VcrITV1m_D_spno0xIBboWzrW5TdF5Q4kr1tm3hRsqrg5qKsSeltkXScrn5Phqwo6ra65BmrSW7MlUiaXiQ0NmBIodLEB0hwzTxRpBkpukKLMkFAQYOILdI5PhXAHGlA-8FlhrL-9vi4FExamYhEXcHM" alt="Kesar Kadhua - Mustard yellow and gold Tanchoi silk saree" class="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"><div class="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/60 to-transparent pointer-events-none"></div></div><div class="z-10 flex items-center justify-between text-[10px] text-white pt-2.5 font-sans tracking-wide"><span class="bg-black/40 backdrop-blur-sm px-2 py-0.5 rounded-full">34 days on loom</span><span class="font-medium text-gold-light tracking-widest uppercase bg-black/40 backdrop-blur-sm px-2 py-0.5 rounded-full">Kadhua Pure Zari</span></div></div><div class="pt-4 flex flex-col"><div class="flex items-baseline justify-between mb-1"><h3 class="font-serif text-xl text-charcoal font-normal group-hover:text-burgundy transition-colors">Kesar Kadhua</h3><span class="font-serif text-lg text-charcoal font-medium">₹42,000</span></div><div class="flex items-center justify-between mt-1"><span class="text-[11px] text-charcoal/50 font-sans tracking-wide">GI Certified · 2 shades</span><div class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded-full bg-[#BA7C28] border-2 border-gold/40 shadow-xs"></span><span class="w-3.5 h-3.5 rounded-full bg-[#5E2B2B] border border-white shadow-xs"></span></div></div></div></article>
+<!-- CARD 4: Mehtab Organza (Ivory & Silver Zari) -->
+<article class="group flex flex-col" data-purpose="product-card"><div class="relative aspect-[3/4] rounded-2xl overflow-hidden bg-[#ECE4D8] p-5 flex flex-col justify-between border border-gold/20 shadow-sm transition-all duration-300 group-hover:shadow-md group-hover:border-gold/40"><div class="flex justify-between items-start z-10"><span class="bg-white/90 backdrop-blur-sm text-charcoal text-[9px] tracking-[0.2em] font-semibold uppercase px-3 py-1 rounded-full border border-gold/30 shadow-xs">New Release</span><button aria-label="Add to trousseau" class="w-8 h-8 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center text-charcoal/70 hover:text-burgundy transition-colors border border-charcoal/5"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"></path></svg></button></div><div class="absolute inset-0 overflow-hidden"><img src="https://lh3.googleusercontent.com/aida-public/AB6AXuBcaEcK77E_1uejGdSO7X_D4suj5r9B6ZUT5rKKBGwwUItGmw7YcSy7616o8xwojT54db2HEVoOL1fL_WKRvQtC6qU5XjYwT41dtuV5gP6HHyH0L064EBAs_wUYeJEIC4S4sJj124khEp-eIsmhCmGqF2Z7_tDhx4gnNNOQiuGHYRZdu7E9aklbbgC4qEQSSK81b7a_jWTvNq1PCOpccXGitTFOlK9OoUTH6Tr3gtw" alt="Mehtab Organza - Champagne gold and blush tissue organza Banarasi saree" class="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"><div class="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/60 to-transparent pointer-events-none"></div></div><div class="z-10 flex items-center justify-between text-[10px] text-white pt-2.5 font-sans tracking-wide"><span class="bg-black/40 backdrop-blur-sm px-2 py-0.5 rounded-full">22 days on loom</span><span class="font-medium text-gold-light tracking-widest uppercase bg-black/40 backdrop-blur-sm px-2 py-0.5 rounded-full">Kora Organza Tissue</span></div></div><div class="pt-4 flex flex-col"><div class="flex items-baseline justify-between mb-1"><h3 class="font-serif text-xl text-charcoal font-normal group-hover:text-burgundy transition-colors">Mehtab Organza</h3><span class="font-serif text-lg text-charcoal font-medium">₹28,000</span></div><div class="flex items-center justify-between mt-1"><span class="text-[11px] text-charcoal/50 font-sans tracking-wide">GI Certified · 2 shades</span><div class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded-full bg-[#E5DFD7] border-2 border-gold/40 shadow-xs"></span><span class="w-3.5 h-3.5 rounded-full bg-[#8E9B8F] border border-white shadow-xs"></span></div></div></div></article>
+</div>
+</section>
+<!-- END: CatalogSection -->
+<!-- BEGIN: TraceabilityBanner -->
+<section class="bg-burgundy text-[#F4EDE2] py-20 border-y border-burgundy-900" data-purpose="loom-traceability" id="weavers"><div class="max-w-[1200px] mx-auto px-6 lg:px-12 text-center"><div class="inline-flex items-center gap-5 justify-center text-[10px] tracking-[0.3em] uppercase text-gold mb-8 border-b border-gold/20 pb-4"><span class="text-[9px]">✦</span><span class="">Silk Mark Certified 100% Pure Mulberry Silk</span><span class="text-[9px]">✦</span><span class="">Geographical Indication (GI) Varanasi #VNS-2026</span><span class="text-[9px]">✦</span><span class="">Zero Synthetic Rayon</span><span class="text-[9px]">✦</span></div><blockquote class="font-serif text-3xl sm:text-4xl md:text-5xl font-light italic leading-snug max-w-4xl mx-auto mb-6 text-[#FAF4EA]">“A true Banarasi is not created by machines in hours, but through conversations between fingers and silk over weeks.”</blockquote><p class="text-[11px] tracking-[0.28em] uppercase font-sans text-gold-light mb-14">Master Weaver Guild · Madanpura &amp; Lohta, Varanasi</p><div class="grid grid-cols-1 md:grid-cols-3 gap-8 pt-12 border-t border-gold/20 max-w-4xl mx-auto text-left"><div class="flex items-start gap-4"><div class="w-10 h-10 rounded-full bg-burgundy-900/60 border border-gold/40 flex items-center justify-center flex-shrink-0 text-gold text-xs font-serif shadow-inner">01</div><div><h4 class="text-sm font-serif font-normal tracking-wide text-[#FAF4EA] mb-1">Direct Loom Traceability</h4><p class="text-xs text-[#E8D9C8]/75 leading-relaxed font-light">Each saree carries a registered weave mark with verified artisan provenance and master craft seal.</p></div></div><div class="flex items-start gap-4"><div class="w-10 h-10 rounded-full bg-burgundy-900/60 border border-gold/40 flex items-center justify-center flex-shrink-0 text-gold text-xs font-serif shadow-inner">02</div><div><h4 class="text-sm font-serif font-normal tracking-wide text-[#FAF4EA] mb-1">Fall, Pico &amp; Matching Underskirt</h4><p class="text-xs text-[#E8D9C8]/75 leading-relaxed font-light">Custom complimentary fall &amp; pico finishing plus color-matched pure cotton underskirt selection ready at checkout.</p></div></div><div class="flex items-start gap-4"><div class="w-10 h-10 rounded-full bg-burgundy-900/60 border border-gold/40 flex items-center justify-center flex-shrink-0 text-gold text-xs font-serif shadow-inner">03</div><div><h4 class="text-sm font-serif font-normal tracking-wide text-[#FAF4EA] mb-1">Heirloom Gift Wrap &amp; Note</h4><p class="text-xs text-[#E8D9C8]/75 leading-relaxed font-light">Option of bespoke hand-pressed message note, muslin storage pouch &amp; royal trousseau gift packaging at checkout.</p></div></div></div></div></section>
+<!-- END: TraceabilityBanner -->
+<!-- BEGIN: SiteFooter -->
+<footer class="bg-oatmeal text-charcoal pt-16 pb-12 border-t border-[#E6DCCE]" data-purpose="site-footer">
+<div class="max-w-[1400px] mx-auto px-6 lg:px-12">
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 lg:gap-8 pb-14 border-b border-[#E6DCCE]">
+<!-- Col 1 & 2: Brand Manifesto & Newsletter -->
+<div class="lg:col-span-2 pr-0 lg:pr-8">
+<span class="font-serif text-3xl tracking-[0.34em] uppercase text-charcoal font-medium block mb-4">HOUSE OF EKAM</span>
+<p class="text-xs text-charcoal/70 leading-relaxed max-w-sm mb-6">Preserving India's artisanal handloom heritage. Curating handcrafted sarees, ready-made and unstitched blouses across Chanderi, Kota Doria, Organza, Ajrakh, Chikankari, and Banarasi weaves.</p>
+<form class="flex max-w-sm gap-2" onsubmit="event.preventDefault();">
+<input class="w-full text-xs bg-white/70 border border-[#D5C7B5] rounded-full px-4 py-2.5 focus:outline-none focus:ring-1 focus:ring-burgundy focus:border-burgundy placeholder:text-charcoal/40" placeholder="Enter your email for private salon edits" type="email">
+<button class="px-5 py-2.5 bg-burgundy hover:bg-burgundy-900 text-[#FAF6F0] rounded-full text-xs uppercase tracking-wider font-medium flex-shrink-0 transition-colors" type="submit">
+              Join
+            </button>
+</form>
+</div>
+<!-- Col 3: Collection -->
+<div><h5 class="text-xs tracking-[0.16em] uppercase font-semibold text-charcoal mb-4">Shop By Category</h5><ul class="space-y-2.5 text-xs text-charcoal/70"><li class=""><a class="hover:text-burgundy transition-colors" href="#">New Arrivals</a></li><li class=""><a class="hover:text-burgundy transition-colors" href="#">All Sarees</a></li><li class=""><a class="hover:text-burgundy transition-colors" href="#">Blouses (Ready-Made)</a></li><li class=""><a class="hover:text-burgundy transition-colors" href="#">Blouses (Cloth Piece)</a></li><li class=""><a class="hover:text-burgundy transition-colors" href="#">Best Sellers</a></li></ul></div>
+<!-- Col 4: Provenance -->
+<div>
+<h5 class="text-xs tracking-[0.16em] uppercase font-semibold text-charcoal mb-4">Provenance</h5>
+<ul class="space-y-2.5 text-xs text-charcoal/70">
+<li class=""><a class="hover:text-burgundy transition-colors" href="#">Meet Master Abdul Rehman</a></li>
+<li class=""><a class="hover:text-burgundy transition-colors" href="#">The Lohta Weaver Guild</a></li>
+<li class=""><a class="hover:text-burgundy transition-colors" href="#">GI Tag Registry</a></li>
+<li class=""><a class="hover:text-burgundy transition-colors" href="#">Silk Mark Authentication</a></li>
+<li class=""><a class="hover:text-burgundy transition-colors" href="#">Artisan Welfare Fund</a></li>
+</ul>
+</div>
+<!-- Col 5: Client Concierge -->
+<div><h5 class="text-xs tracking-[0.16em] uppercase font-semibold text-charcoal mb-4">Concierge &amp; Services</h5><ul class="space-y-2.5 text-xs text-charcoal/70"><li class=""><a class="hover:text-burgundy transition-colors" href="#">Fall &amp; Pico Customization</a></li><li class=""><a class="hover:text-burgundy transition-colors" href="#">Matching Underskirt Option</a></li><li class=""><a class="hover:text-burgundy transition-colors" href="#">Gift Wrap &amp; Note at Checkout</a></li><li class=""><a class="hover:text-burgundy transition-colors" href="#">Fabric &amp; Care Guidance</a></li><li class=""><a class="hover:text-burgundy transition-colors" href="#">Private Styling Salon</a></li></ul></div>
+</div>
+<!-- Copyright & Bottom Bar -->
+<div class="pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-charcoal/50 gap-4">
+<p class="">© 2026 HOUSE OF EKAM Handloom Heritage Pvt. Ltd. All rights reserved.</p>
+<div class="flex items-center space-x-6">
+<a class="hover:underline" href="#">Privacy Policy</a>
+<a class="hover:underline" href="#">Terms of Craft</a>
+<a class="hover:underline" href="#">GI Certificate #VNS-2026</a>
+</div>
+</div>
+</div>
+</footer>
+<!-- END: SiteFooter -->
+
+
+
+
+
+
+</body></html>

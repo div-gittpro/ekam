@@ -1,0 +1,6 @@
+{
+  "name": "HOUSE OF EKAM — Handloom & Textile Heritage",
+  "description": "Authentic Banarasi brocades, whisper-soft Tanchoi silks, and heirloom handloom textiles crafted across heritage pit-looms in Varanasi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
