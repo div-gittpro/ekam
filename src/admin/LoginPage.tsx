@@ -26,12 +26,13 @@ function Shell({ title, subtitle, children, onExit }: { title: string; subtitle:
   );
 }
 
-export function LoginPage({ onExit }: { onExit: () => void }) {
-  const [mode, setMode] = useState<'login' | 'reset'>('login');
+export function LoginPage({ onExit, linkError }: { onExit: () => void; linkError?: string }) {
+  // A dead reset link opens the reset form straight away so a fresh one can be requested.
+  const [mode, setMode] = useState<'login' | 'reset'>(linkError ? 'reset' : 'login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(linkError ?? '');
   const [notice, setNotice] = useState('');
 
   const submit = async (e: React.FormEvent) => {
@@ -85,7 +86,34 @@ export function LoginPage({ onExit }: { onExit: () => void }) {
   );
 }
 
-export function SetNewPasswordPage({ session, onDone }: { session: Session; onDone: () => void }) {
+/** Shown when a reset link is opened. Nothing is consumed until the person presses Continue. */
+export function ConfirmResetPage({ onConfirm, onCancel }: { onConfirm: () => Promise<void>; onCancel: () => void }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <Shell title="Reset your password" subtitle="Store administration">
+      <div className="space-y-4">
+        <p className="text-sm text-stone-600">You asked to reset your admin password. Continue to choose a new one.</p>
+        <Button
+          variant="primary"
+          className="w-full"
+          loading={busy}
+          onClick={async () => {
+            setBusy(true);
+            await onConfirm();
+            setBusy(false);
+          }}
+        >
+          Continue
+        </Button>
+        <button type="button" onClick={onCancel} disabled={busy} className="block w-full text-center text-sm text-stone-600 hover:text-stone-900 cursor-pointer">
+          Cancel
+        </button>
+      </div>
+    </Shell>
+  );
+}
+
+export function SetNewPasswordPage({ session, onDone, onCancel }: { session: Session; onDone: () => void; onCancel?: () => void }) {
   const [pw, setPw] = useState('');
   const [pw2, setPw2] = useState('');
   const [busy, setBusy] = useState(false);
@@ -113,6 +141,11 @@ export function SetNewPasswordPage({ session, onDone }: { session: Session; onDo
           {(id) => <Input id={id} type="password" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} />}
         </Field>
         <Button type="submit" variant="primary" className="w-full" loading={busy}>Save password</Button>
+        {onCancel && (
+          <button type="button" onClick={onCancel} disabled={busy} className="block w-full text-center text-sm text-stone-600 hover:text-stone-900 cursor-pointer">
+            Cancel and sign out
+          </button>
+        )}
       </form>
     </Shell>
   );

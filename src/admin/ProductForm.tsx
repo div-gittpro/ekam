@@ -7,7 +7,9 @@ import { generateUuid } from '../lib/supabase';
 import { formatINR } from '../lib/format';
 import { hasErrors, validateImageFile, validateProduct, type FieldErrors } from '../lib/validation';
 import { SAREE_SUBCATEGORIES, BLOUSE_SUBCATEGORIES } from '../lib/catalog';
+import { COLLECTION_GROUPS } from '../lib/collections';
 import { Button, ErrorBanner, Field, Input, Modal, Select, Textarea, Toggle, useFeedback } from './ui';
+import { useFileDrop } from './useFileDrop';
 
 /** One tile in the photo gallery: an image already stored, or a file waiting to be uploaded on save. */
 type GalleryItem =
@@ -36,6 +38,8 @@ function initialState(p: Product | null): FormState {
     availabilityNote: p?.availabilityNote ?? '',
     shades: p?.shades ?? [],
     shadeLabels: p?.shadeLabels ?? [],
+    collections: p?.collections ?? [],
+    isDraft: p?.isDraft,
     isBestseller: p?.isBestseller ?? false,
     isNewArrival: p?.isNewArrival ?? !p,
     inStock: p?.inStock ?? true,
@@ -87,6 +91,11 @@ export function ProductForm({ product, onClose, onSaved }: { product: Product | 
   const pickFiles = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
     e.target.value = '';
+    addFiles(files);
+  };
+
+  /** Used by both the file picker and drag and drop. */
+  const addFiles = (files: File[]) => {
     if (files.length === 0) return;
     const room = MAX_PRODUCT_IMAGES - items.length;
     const accepted: GalleryItem[] = [];
@@ -109,6 +118,8 @@ export function ProductForm({ product, onClose, onSaved }: { product: Product | 
     });
     if (accepted.length) setItems((cur) => [...cur, ...accepted]);
   };
+
+  const drop = useFileDrop(addFiles, saving || items.length >= MAX_PRODUCT_IMAGES);
 
   const moveItem = (from: number, to: number) =>
     setItems((cur) => {
@@ -173,7 +184,9 @@ export function ProductForm({ product, onClose, onSaved }: { product: Product | 
     setFormError('');
     const price = Number(form.priceText);
     const input: SaveProductInput = { ...form, price: form.priceText.trim() === '' ? NaN : price };
-    const errs = validateProduct(input);
+    const errs = validateProduct(input, { draft: !!form.isDraft });
+    // A draft needs a real price before it can go live.
+    if (product?.isDraft && !form.isDraft && !(input.price > 0)) errs.price = 'Add a price above 0 before publishing.';
     setErrors(errs);
     if (hasErrors(errs)) return;
 
@@ -199,6 +212,12 @@ export function ProductForm({ product, onClose, onSaved }: { product: Product | 
     }
   };
 
+  const toggleCollection = (slug: string) =>
+    setForm((f) => {
+      const cur = f.collections ?? [];
+      return { ...f, collections: cur.includes(slug) ? cur.filter((s) => s !== slug) : [...cur, slug] };
+    });
+
   const setShade = (i: number, key: 'shades' | 'shadeLabels', v: string) =>
     setForm((f) => {
       const arr = [...f[key]];
@@ -207,7 +226,7 @@ export function ProductForm({ product, onClose, onSaved }: { product: Product | 
     });
 
   const tileBtn =
-    'flex h-7 w-7 cursor-pointer items-center justify-center rounded border border-stone-200 bg-white text-stone-600 transition-colors hover:bg-stone-50 hover:text-stone-900 disabled:cursor-not-allowed disabled:opacity-30 focus:outline-none focus-visible:ring-2 focus-visible:ring-burgundy/40';
+    'flex h-8 w-8 sm:h-7 sm:w-7 cursor-pointer items-center justify-center rounded border border-stone-200 bg-white text-stone-600 transition-colors hover:bg-stone-50 hover:text-stone-900 disabled:cursor-not-allowed disabled:opacity-30 focus:outline-none focus-visible:ring-2 focus-visible:ring-burgundy/40';
 
   return (
     <Modal
@@ -226,15 +245,34 @@ export function ProductForm({ product, onClose, onSaved }: { product: Product | 
       <form id="product-form" onSubmit={submit} className="space-y-5" noValidate>
         {formError && <ErrorBanner message={formError} />}
 
-        {/* Photos */}
-        <section className="space-y-3">
+        {form.isDraft !== undefined && (
+          <section className={`rounded-md border p-3 ${form.isDraft ? 'border-amber-300 bg-amber-50' : 'border-stone-200'}`}>
+            <Toggle checked={!!form.isDraft} onChange={(v) => set('isDraft', v)} label="Draft (hidden from the store)" />
+            <p className="mt-1.5 text-xs text-stone-600">
+              {form.isDraft
+                ? 'Add the real details, then switch this off and save to show the product in the store. A price above 0 is needed to publish.'
+                : 'This product is visible in the store. Switch on to hide it without archiving it.'}
+            </p>
+          </section>
+        )}
+
+        {/* Photos: files can also be dragged onto this whole area */}
+        <section
+          {...drop.bind}
+          className={`relative space-y-3 rounded-lg transition-colors ${drop.dragging ? 'bg-burgundy/5 outline-2 outline-dashed outline-offset-4 outline-burgundy/50' : ''}`}
+        >
+          {drop.dragging && (
+            <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-white/75 text-sm font-medium text-burgundy">
+              Drop photos to add them
+            </div>
+          )}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="text-sm font-medium text-stone-800">
                 Photos <span className="font-normal text-stone-500">({items.length}/{MAX_PRODUCT_IMAGES})</span>
               </p>
               <p className="text-xs text-stone-500">
-                The first photo is the main one shown on the store. JPG, PNG or WEBP up to 15 MB each; resized to 1600 px and converted to WebP.
+                The first photo is the main one shown on the store. JPG, PNG or WEBP up to 15 MB each; resized to 1600 px and converted to WebP. You can drag and drop files onto this area.
               </p>
             </div>
             <input ref={fileRef} type="file" multiple accept="image/jpeg,image/png,image/webp" className="hidden" onChange={pickFiles} />
@@ -250,16 +288,16 @@ export function ProductForm({ product, onClose, onSaved }: { product: Product | 
 
           {items.length === 0 ? (
             <div className="flex h-28 items-center justify-center rounded-md border border-dashed border-stone-300 bg-stone-50 text-xs text-stone-500">
-              No photos yet
+              Drag and drop photos here, or use Add photos
             </div>
           ) : (
-            <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4">
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {items.map((item, idx) => {
                 const src = item.kind === 'new' ? item.preview : item.image.thumbUrl || item.image.url;
                 return (
                   <li key={item.key} className="space-y-1.5">
                     <div className="relative aspect-[3/4] overflow-hidden rounded-md border border-stone-200 bg-stone-100">
-                      <img src={src} alt={`Product photo ${idx + 1}`} className="h-full w-full object-cover" />
+                      <img src={src} alt={`Product photo ${idx + 1}`} className="h-full w-full object-cover object-top" />
                       {idx === 0 && (
                         <span className="absolute left-1.5 top-1.5 rounded bg-burgundy px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-white">
                           Main
@@ -373,6 +411,36 @@ export function ProductForm({ product, onClose, onSaved }: { product: Product | 
           </Field>
         </div>
 
+        {/* Collections */}
+        <section className="rounded-md border border-stone-200 p-4">
+          <div className="mb-3">
+            <p className="text-xs font-medium text-stone-700">Collections</p>
+            <p className="text-xs text-stone-500">Tick every collection this product belongs to. It will appear on each of those pages in the store.</p>
+          </div>
+          <div className="space-y-4">
+            {COLLECTION_GROUPS.map((g) => (
+              <fieldset key={g.id}>
+                <legend className="mb-1.5 text-xs font-medium text-stone-600">{g.title}</legend>
+                <div className="flex flex-wrap gap-1.5">
+                  {g.items.map((item) => {
+                    const on = (form.collections ?? []).includes(item.slug);
+                    return (
+                      <label
+                        key={item.slug}
+                        className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-burgundy/40 ${
+                          on ? 'border-burgundy bg-burgundy text-white' : 'border-stone-300 bg-white text-stone-700 hover:border-stone-400'
+                        }`}
+                      >
+                        <input type="checkbox" checked={on} onChange={() => toggleCollection(item.slug)} className="sr-only" />
+                        {item.name}
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            ))}
+          </div>
+        </section>
         {/* Availability & flags */}
         <section className="rounded-md border border-stone-200 p-4 space-y-3">
           <div className="flex flex-wrap gap-x-6 gap-y-2">

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { changePassword, updateOwnProfile } from '../services/admin';
+import { changePassword, sendPasswordReset, updateOwnProfile } from '../services/admin';
 import { importLegacyData, readLegacyData, type ImportReport } from '../services/legacyImport';
 import { supabase } from '../lib/supabase';
 import type { AdminContext } from './AdminApp';
@@ -54,6 +54,7 @@ function PasswordCard({ ctx }: { ctx: AdminContext }) {
   const [confirmPw, setConfirmPw] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [mailing, setMailing] = useState(false);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -84,6 +85,22 @@ function PasswordCard({ ctx }: { ctx: AdminContext }) {
           <Button type="submit" variant="primary" loading={busy} disabled={!current || !next}>Change password</Button>
         </div>
       </form>
+      <div className="mt-4 border-t border-stone-100 pt-3 text-sm text-stone-600">
+        Do not remember the current password?{' '}
+        <button
+          type="button"
+          disabled={mailing}
+          onClick={async () => {
+            setMailing(true);
+            const res = await sendPasswordReset(ctx.session.user.email || '');
+            setMailing(false);
+            toast(res.ok ? `A reset link was sent to ${ctx.session.user.email}. Open it once, on this computer.` : res.error, res.ok ? 'success' : 'error');
+          }}
+          className="font-medium text-burgundy underline underline-offset-2 cursor-pointer disabled:opacity-50"
+        >
+          Email me a reset link
+        </button>
+      </div>
     </Card>
   );
 }

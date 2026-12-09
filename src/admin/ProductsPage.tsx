@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Archive, Download, ImageOff, Package, Pencil, Plus, RotateCcw, Search, Trash2 } from 'lucide-react';
+import { Archive, Download, ImageOff, Package, Pencil, Plus, RotateCcw, Search, Trash2, UploadCloud } from 'lucide-react';
 import type { Product, ProductCategory, StockStatus } from '../types';
 import {
   archiveProducts, bulkUpdateProducts, deleteProductPermanently, exportAdminProducts, listAdminProducts, restoreProducts,
@@ -9,6 +9,7 @@ import { formatDate, formatINR } from '../lib/format';
 import { downloadCsv, toCsv } from '../lib/csv';
 import type { AdminContext } from './AdminApp';
 import { ProductForm } from './ProductForm';
+import { BulkAddModal } from './BulkAddModal';
 import { Badge, Button, Card, EmptyState, ErrorBanner, Input, PageHeader, Pagination, Select, Spinner, useDebounced, useFeedback, useLatest } from './ui';
 
 const PAGE_SIZE = 20;
@@ -32,6 +33,10 @@ export function ProductsPage({ ctx: _ctx }: { ctx: AdminContext }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState<Product | 'new' | null>(null);
+  const [bulkOpen, setBulkOpen] = useState(false);
+  // Drafts across every page (for "select all drafts"), and how many exist.
+  const [draftPool, setDraftPool] = useState<Product[]>([]);
+  const [draftCount, setDraftCount] = useState<number | null>(null);
 
   const filters = { search: debounced, category, stock, flag, archived, sort };
 
@@ -52,6 +57,9 @@ export function ProductsPage({ ctx: _ctx }: { ctx: AdminContext }) {
     }
     setRows(res.data.rows);
     setTotal(res.data.total);
+    // Count drafts for the "select all drafts" bar; fails quietly if the database has no drafts yet.
+    const drafts = await listAdminProducts({ page: 1, pageSize: 1, flag: 'draft', archived: false });
+    if (stillCurrent()) setDraftCount(drafts.ok ? drafts.data.total : null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, debounced, category, stock, flag, archived, sort, isCurrent]);
 
@@ -88,6 +96,54 @@ export function ProductsPage({ ctx: _ctx }: { ctx: AdminContext }) {
   };
 
   const bulk = (patch: BulkPatch, label: string) => runBulk(label, () => bulkUpdateProducts(ids, patch));
+
+  /** Selects every draft, on every page. */
+  const selectAllDrafts = async () => {
+    setBusy(true);
+    const res = await exportAdminProducts({ flag: 'draft', archived: false, sort });
+    setBusy(false);
+    if (!res.ok) return toast(res.error, 'error');
+    setDraftPool(res.data);
+    setSelected(new Set(res.data.map((p) => p.id)));
+  };
+
+  const knownProducts = new Map([...draftPool, ...(rows ?? [])].map((p) => [p.id, p]));
+  const selectedDrafts = ids.map((id) => knownProducts.get(id)).filter((p): p is Product => !!p && !!p.isDraft);
+
+  /** Makes the selected drafts visible in the store, after a warning if any still cost â‚¹0. */
+  const makeLive = async () => {
+    const drafts = selectedDrafts;
+    if (drafts.length === 0) return toast('None of the selected products are drafts.', 'error');
+    const unpriced = drafts.filter((p) => !(p.price > 0)).length;
+    const ok = await confirm({
+      title: `Make ${drafts.length} draft${drafts.length === 1 ? '' : 's'} live?`,
+      message: unpriced ? (
+        <>
+          <p>They will appear in the store straight away.</p>
+          <p className="mt-2">
+            <strong>{unpriced}</strong> of them still {unpriced === 1 ? 'has' : 'have'} a price of â‚¹0 and will show as â‚¹0. Cancel if you want to add prices first.
+          </p>
+        </>
+      ) : (
+        'They will appear in the store straight away.'
+      ),
+      confirmLabel: 'Make live',
+      danger: unpriced > 0,
+    });
+    if (!ok) return;
+    await runBulk('Made live', () => bulkUpdateProducts(drafts.map((p) => p.id), { is_draft: false }));
+    setDraftPool([]);
+  };
+
+  const afterBulkAdd = (created: number) => {
+    setBulkOpen(false);
+    if (created === 0) return;
+    toast(`Created ${created} draft product${created === 1 ? '' : 's'}. Open each one to add the real details, then publish.`);
+    setSearch('');
+    if (archived) setArchived(false);
+    if (flag !== 'draft') setFlag('draft');
+    else load();
+  };
 
   const archive = async (targetIds: string[]) => {
     const ok = await confirm({
@@ -143,6 +199,7 @@ export function ProductsPage({ ctx: _ctx }: { ctx: AdminContext }) {
       { header: 'New arrival', value: (p) => (p.isNewArrival ? 'Yes' : 'No') },
       { header: 'Image URL', value: (p) => p.image },
       { header: 'Photo count', value: (p) => p.images.length },
+      { header: 'Collections', value: (p) => p.collections.join(' | ') },
       { header: 'All image URLs', value: (p) => p.images.map((i) => i.url).join(' | ') },
       { header: 'Created', value: (p) => p.createdAt },
       { header: 'Updated', value: (p) => p.updatedAt },
@@ -160,6 +217,7 @@ export function ProductsPage({ ctx: _ctx }: { ctx: AdminContext }) {
         actions={
           <>
             <Button onClick={exportCsv} disabled={busy} icon={<Download className="w-4 h-4" />}>Export CSV</Button>
+            <Button onClick={() => setBulkOpen(true)} icon={<UploadCloud className="w-4 h-4" />}>Bulk add</Button>
             <Button variant="primary" onClick={() => setEditing('new')} icon={<Plus className="w-4 h-4" />}>Add product</Button>
           </>
         }
@@ -176,33 +234,34 @@ export function ProductsPage({ ctx: _ctx }: { ctx: AdminContext }) {
                 role="tab"
                 aria-selected={archived === a}
                 onClick={() => setArchived(a)}
-                className={`rounded px-3 py-1 cursor-pointer ${archived === a ? 'bg-stone-900 text-white' : 'text-stone-600 hover:text-stone-900'}`}
+                className={`rounded px-3 py-1.5 sm:py-1 cursor-pointer ${archived === a ? 'bg-stone-900 text-white' : 'text-stone-600 hover:text-stone-900'}`}
               >
                 {a ? 'Archived' : 'Live'}
               </button>
             ))}
           </div>
-          <div className="relative min-w-[200px] flex-1">
+          <div className="relative min-w-0 basis-full sm:basis-[200px] flex-1">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" aria-hidden />
             <Input aria-label="Search products" placeholder="Search name, fabric, sub-category" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-8" />
           </div>
-          <Select aria-label="Category" value={category} onChange={(e) => setCategory(e.target.value as ProductCategory | 'all')} className="w-auto">
+          <Select aria-label="Category" value={category} onChange={(e) => setCategory(e.target.value as ProductCategory | 'all')} className="w-[calc(50%-0.25rem)] sm:w-auto">
             <option value="all">All categories</option>
             <option value="sarees">Sarees</option>
             <option value="blouses">Blouses</option>
           </Select>
-          <Select aria-label="Stock" value={stock} onChange={(e) => setStock(e.target.value as StockStatus | 'all')} className="w-auto">
+          <Select aria-label="Stock" value={stock} onChange={(e) => setStock(e.target.value as StockStatus | 'all')} className="w-[calc(50%-0.25rem)] sm:w-auto">
             <option value="all">Any stock</option>
             <option value="in_stock">In stock</option>
             <option value="out_of_stock">Out of stock</option>
           </Select>
-          <Select aria-label="Flag" value={flag} onChange={(e) => setFlag(e.target.value as NonNullable<ProductQuery['flag']>)} className="w-auto">
+          <Select aria-label="Flag" value={flag} onChange={(e) => setFlag(e.target.value as NonNullable<ProductQuery['flag']>)} className="w-[calc(50%-0.25rem)] sm:w-auto">
             <option value="all">All products</option>
             <option value="bestseller">Bestsellers</option>
             <option value="new_arrival">New arrivals</option>
             <option value="no_image">Missing photo</option>
+            <option value="draft">Drafts</option>
           </Select>
-          <Select aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value as ProductSort)} className="w-auto">
+          <Select aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value as ProductSort)} className="w-[calc(50%-0.25rem)] sm:w-auto">
             <option value="created_desc">Newest first</option>
             <option value="created_asc">Oldest first</option>
             <option value="updated_desc">Recently updated</option>
@@ -212,6 +271,21 @@ export function ProductsPage({ ctx: _ctx }: { ctx: AdminContext }) {
             <option value="price_desc">Price high–low</option>
           </Select>
         </div>
+
+        {/* Drafts waiting to go live */}
+        {!archived && !!draftCount && (
+          <div className="flex flex-wrap items-center gap-2 border-b border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            <span className="mr-auto">
+              {draftCount} draft product{draftCount === 1 ? ' is' : 's are'} hidden from the store.
+            </span>
+            {flag !== 'draft' && (
+              <Button size="sm" variant="ghost" disabled={busy} onClick={() => setFlag('draft')}>Show drafts</Button>
+            )}
+            <Button size="sm" disabled={busy} onClick={selectAllDrafts}>
+              Select all {draftCount} draft{draftCount === 1 ? '' : 's'}
+            </Button>
+          </div>
+        )}
 
         {/* Bulk actions */}
         {selected.size > 0 && (
@@ -225,6 +299,16 @@ export function ProductsPage({ ctx: _ctx }: { ctx: AdminContext }) {
                 <Button size="sm" disabled={busy} onClick={() => bulk({ is_bestseller: false }, 'Untagged bestseller')}>Bestseller off</Button>
                 <Button size="sm" disabled={busy} onClick={() => bulk({ is_new_arrival: true }, 'Tagged new arrival')}>New arrival on</Button>
                 <Button size="sm" disabled={busy} onClick={() => bulk({ is_new_arrival: false }, 'Untagged new arrival')}>New arrival off</Button>
+                {rows?.some((r) => r.isDraft !== undefined) && (
+                  <>
+                    {selectedDrafts.length > 0 && (
+                      <Button size="sm" variant="primary" disabled={busy} onClick={makeLive}>
+                        Make live ({selectedDrafts.length})
+                      </Button>
+                    )}
+                    <Button size="sm" disabled={busy} onClick={() => bulk({ is_draft: true }, 'Moved to drafts')}>Make draft</Button>
+                  </>
+                )}
                 <Button size="sm" variant="danger" disabled={busy} onClick={() => archive(ids)} icon={<Archive className="w-3.5 h-3.5" />}>Archive</Button>
               </>
             ) : (
@@ -253,11 +337,11 @@ export function ProductsPage({ ctx: _ctx }: { ctx: AdminContext }) {
                     <input type="checkbox" aria-label="Select all on this page" checked={allOnPage} onChange={toggleAll} className="cursor-pointer" />
                   </th>
                   <th className="px-3 py-2.5">Product</th>
-                  <th className="px-3 py-2.5">Category</th>
+                  <th className="hidden md:table-cell px-3 py-2.5">Category</th>
                   <th className="px-3 py-2.5 text-right">Price</th>
                   <th className="px-3 py-2.5">Stock</th>
-                  <th className="px-3 py-2.5">Flags</th>
-                  <th className="px-3 py-2.5">Updated</th>
+                  <th className="hidden lg:table-cell px-3 py-2.5">Flags</th>
+                  <th className="hidden xl:table-cell px-3 py-2.5">Updated</th>
                   <th className="px-3 py-2.5 text-right"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
@@ -271,7 +355,7 @@ export function ProductsPage({ ctx: _ctx }: { ctx: AdminContext }) {
                       <div className="flex items-center gap-3">
                         <div className="h-12 w-10 shrink-0 overflow-hidden rounded border border-stone-200 bg-stone-100">
                           {p.imageThumb ? (
-                            <img src={p.imageThumb} alt="" loading="lazy" className="h-full w-full object-cover" />
+                            <img src={p.imageThumb} alt="" loading="lazy" className="h-full w-full object-cover object-top" />
                           ) : (
                             <div className="flex h-full w-full items-center justify-center text-stone-400" title="No photo">
                               <ImageOff className="w-4 h-4" aria-label="No photo" />
@@ -279,27 +363,36 @@ export function ProductsPage({ ctx: _ctx }: { ctx: AdminContext }) {
                           )}
                         </div>
                         <div className="min-w-0">
-                          <button type="button" onClick={() => setEditing(p)} className="block max-w-[260px] truncate text-left font-medium text-stone-900 hover:underline cursor-pointer">
-                            {p.name}
-                          </button>
+                          <div className="flex items-center gap-1.5">
+                            <button type="button" onClick={() => setEditing(p)} className="block max-w-[150px] sm:max-w-[260px] truncate text-left font-medium text-stone-900 hover:underline cursor-pointer">
+                              {p.name}
+                            </button>
+                            {p.isDraft && <Badge tone="amber">Draft</Badge>}
+                          </div>
                           <p className="truncate text-xs text-stone-500">{[p.subCategory, p.fabric].filter(Boolean).join(' · ') || '—'}</p>
+                          {(p.isBestseller || p.isNewArrival) && (
+                            <div className="mt-1 flex flex-wrap gap-1 lg:hidden">
+                              {p.isBestseller && <Badge tone="amber">Bestseller</Badge>}
+                              {p.isNewArrival && <Badge tone="blue">New</Badge>}
+                            </div>
+                          )}
                         </div>
                       </div>
                     </td>
-                    <td className="px-3 py-2 capitalize text-stone-700">{p.category}</td>
+                    <td className="hidden md:table-cell px-3 py-2 capitalize text-stone-700">{p.category}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{formatINR(p.price)}</td>
                     <td className="px-3 py-2">
                       {p.inStock ? <Badge tone="green">In stock</Badge> : <Badge tone="red">Out of stock</Badge>}
                       {!p.inStock && p.availabilityNote && <p className="mt-0.5 max-w-[160px] truncate text-xs text-stone-500">{p.availabilityNote}</p>}
                     </td>
-                    <td className="px-3 py-2">
+                    <td className="hidden lg:table-cell px-3 py-2">
                       <div className="flex flex-wrap gap-1">
                         {p.isBestseller && <Badge tone="amber">Bestseller</Badge>}
                         {p.isNewArrival && <Badge tone="blue">New</Badge>}
                         {!p.isBestseller && !p.isNewArrival && <span className="text-stone-400">—</span>}
                       </div>
                     </td>
-                    <td className="px-3 py-2 whitespace-nowrap text-stone-500">{formatDate(p.updatedAt)}</td>
+                    <td className="hidden xl:table-cell px-3 py-2 whitespace-nowrap text-stone-500">{formatDate(p.updatedAt)}</td>
                     <td className="px-3 py-2">
                       <div className="flex justify-end gap-1">
                         {!archived ? (
@@ -323,6 +416,8 @@ export function ProductsPage({ ctx: _ctx }: { ctx: AdminContext }) {
         )}
         {rows && rows.length > 0 && <Pagination page={page} pageSize={PAGE_SIZE} total={total} onPage={setPage} />}
       </Card>
+
+      {bulkOpen && <BulkAddModal onClose={() => setBulkOpen(false)} onFinished={afterBulkAdd} />}
 
       {editing && (
         <ProductForm

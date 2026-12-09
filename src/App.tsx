@@ -26,8 +26,14 @@ import {
 import { Product, CustomerReview, CartItem, Page, ReviewCategory } from './types';
 import { ProductCard } from './components/ProductCard';
 import { ReviewsCarousel } from './components/ReviewsCarousel';
-import { SAREE_SUBCATEGORIES } from './lib/catalog';
-import { supabase } from './lib/supabase';
+import { ProductPage } from './components/ProductPage';
+import { CatalogPage } from './components/CatalogPage';
+import { CollectionsMenu } from './components/CollectionsMenu';
+import { CollectionsIndex } from './components/CollectionsIndex';
+import { findCollection, EKAAH_SUBCATEGORY } from './lib/collections';
+import { EkaahPage } from './components/EkaahPage';
+import { SAREE_SUBCATEGORIES, BLOUSE_SUBCATEGORIES } from './lib/catalog';
+import { supabase, getAuthLinkIntent } from './lib/supabase';
 import { fetchStorefrontProducts } from './services/products';
 import { fetchApprovedReviews, submitPublicReview } from './services/reviews';
 import { hasErrors, validateReview } from './lib/validation';
@@ -36,7 +42,7 @@ import { hasErrors, validateReview } from './lib/validation';
 const AdminApp = lazy(() => import('./admin/AdminApp'));
 
 export default function App() {
-  const [currentPage, setCurrentPage] = useState<Page>('home');
+  const [currentPage, setCurrentPage] = useState<Page>(() => (getAuthLinkIntent() ? 'admin' : 'home'));
 
   // The database is the single source of truth (no localStorage copies).
   const [productsList, setProductsList] = useState<Product[]>([]);
@@ -93,9 +99,6 @@ export default function App() {
   }, [loadProducts, loadReviews]);
 
   // Filters for subpages
-  const [fabricFilter, setFabricFilter] = useState<string>('all');
-  const [techniqueFilter, setTechniqueFilter] = useState<string>('all');
-  const [sareeSubCategoryFilter, setSareeSubCategoryFilter] = useState<string>('all');
   const [blouseTypeFilter, setBlouseTypeFilter] = useState<'all' | 'ready-made' | 'unstitched'>('all');
   
   // Selected shades for product cards (dynamic lookup)
@@ -126,10 +129,11 @@ export default function App() {
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   // Modals
-  const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
- const [quickViewImageIdx, setQuickViewImageIdx] = useState(0);
- // Start on the first photo whenever a different product is opened.
- useEffect(() => { setQuickViewImageIdx(0); }, [quickViewProduct?.id]);
+  // Product detail page: the id comes from the URL (#product/<id>).
+  const [currentProductId, setCurrentProductId] = useState<string | null>(null);
+  // Collection listing page (#collection/<slug>) and the header's Collections menu.
+  const [currentCollectionSlug, setCurrentCollectionSlug] = useState<string | null>(null);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isSalonModalOpen, setIsSalonModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [newsletterEmail, setNewsletterEmail] = useState('');
@@ -137,8 +141,28 @@ export default function App() {
   // Sync hash routing if desired
   useEffect(() => {
     const handleHash = () => {
+      setIsMenuOpen(false);
       const hash = window.location.hash.replace('#', '');
-      if (hash === 'bestsellers') setCurrentPage('bestsellers');
+      // Coming back from a password-reset e-mail: stay on the admin page even after Supabase clears the hash.
+      if (getAuthLinkIntent() && (hash === '' || hash === 'home' || hash.startsWith('admin') || /access_token|type=recovery|error/.test(hash))) {
+        setCurrentPage('admin');
+        return;
+      }
+      if (hash.startsWith('product/')) {
+        setCurrentProductId(decodeURIComponent(hash.slice('product/'.length)));
+        setCurrentPage('product');
+        window.scrollTo({ top: 0 });
+      } else if (hash.startsWith('collection/')) {
+        setCurrentCollectionSlug(decodeURIComponent(hash.slice('collection/'.length)));
+        setCurrentPage('collection');
+        window.scrollTo({ top: 0 });
+      } else if (hash === 'ekaah') {
+        setCurrentPage('ekaah');
+        window.scrollTo({ top: 0 });
+      } else if (hash === 'collections') {
+        setCurrentPage('collections');
+        window.scrollTo({ top: 0 });
+      } else if (hash === 'bestsellers') setCurrentPage('bestsellers');
       else if (hash === 'new-arrivals') setCurrentPage('new-arrivals');
       else if (hash === 'sarees') setCurrentPage('sarees');
       else if (hash === 'blouses') setCurrentPage('blouses');
@@ -147,6 +171,13 @@ export default function App() {
       else if (/type=recovery/.test(hash)) setCurrentPage('admin');
       else if (hash === 'home' || hash === '') setCurrentPage('home');
     };
+    // On phones the landing page is Bestsellers. replaceState swaps the entry instead of
+    // adding one, so the Back button does not bounce the visitor back into the redirect.
+    // Only the bare address is redirected; direct links to products, categories or admin are left alone.
+    const bareHash = window.location.hash.replace('#', '');
+    if (!getAuthLinkIntent() && (bareHash === '' || bareHash === 'home') && window.matchMedia('(max-width: 767px)').matches) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search + '#bestsellers');
+    }
     handleHash();
     window.addEventListener('hashchange', handleHash);
     return () => window.removeEventListener('hashchange', handleHash);
@@ -157,10 +188,24 @@ export default function App() {
     window.location.hash = page === 'home' ? '' : page;
     window.scrollTo({ top: 0, behavior: 'smooth' });
     // Reset page specific filters
-    setFabricFilter('all');
-    setTechniqueFilter('all');
-    setSareeSubCategoryFilter('all');
     setBlouseTypeFilter('all');
+  };
+
+  const openCollection = (slug: string) => {
+    setIsMenuOpen(false);
+    window.location.hash = 'collection/' + encodeURIComponent(slug);
+  };
+
+  // Escape closes the Collections menu.
+  useEffect(() => {
+    if (!isMenuOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setIsMenuOpen(false);
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [isMenuOpen]);
+
+  const openProduct = (product: Product) => {
+    window.location.hash = 'product/' + encodeURIComponent(product.id);
   };
 
   const triggerToast = (msg: string) => {
@@ -248,58 +293,40 @@ export default function App() {
 
   const getPageProducts = () => {
     let list: Product[] = [];
-    if (currentPage === 'bestsellers') {
-      list = bestsellersList;
-      if (sareeSubCategoryFilter !== 'all') {
-        list = list.filter(p => p.subCategory === sareeSubCategoryFilter);
-      }
-    } else if (currentPage === 'new-arrivals') {
+    if (currentPage === 'new-arrivals') {
       list = productsList.filter(p => p.isNewArrival);
-      if (sareeSubCategoryFilter !== 'all') {
-        list = list.filter(p => p.subCategory === sareeSubCategoryFilter);
-      }
     } else if (currentPage === 'sarees') {
       list = productsList.filter(p => p.category === 'sarees');
-      if (sareeSubCategoryFilter !== 'all') {
-        list = list.filter(p => p.subCategory === sareeSubCategoryFilter);
-      }
     } else if (currentPage === 'blouses') {
       list = productsList.filter(p => p.category === 'blouses');
-      if (blouseTypeFilter !== 'all') {
-        list = list.filter(p => p.subCategory === blouseTypeFilter);
-      }
     } else {
-      // Home page: only bestseller section
+      // Bestsellers page and the Home page's bestseller section
       list = bestsellersList;
     }
 
-    // Apply common search
+    // Header search box
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
-      list = list.filter(p => 
-        p.name.toLowerCase().includes(q) || 
+      list = list.filter(p =>
+        p.name.toLowerCase().includes(q) ||
         (p.subCategory || '').toLowerCase().includes(q) ||
-        p.fabric.toLowerCase().includes(q)
+        p.fabric.toLowerCase().includes(q) ||
+        p.shadeLabels.some(l => l.toLowerCase().includes(q))
       );
-    }
-
-    if (fabricFilter !== 'all') {
-      list = list.filter(p => p.fabric.toLowerCase().includes(fabricFilter.toLowerCase()));
     }
 
     return list;
   };
-
   const displayedProducts = getPageProducts();
 
   const runningAds = [
     { prefix: "NEW ARRIVALS", highlight: "EXPLORE THE 2026 COLLECTION", action: () => navigateTo('new-arrivals') },
-    { prefix: "FREE WORLDWIDE SHIPPING", highlight: "ON ALL ORDERS", action: () => setIsCartOpen(true) },
+    { prefix: "FREE WORLDWIDE SHIPPING", highlight: "ON PREPAID ORDERS", action: () => setIsCartOpen(true) },
     { prefix: "READY TO WEAR", highlight: "FREE FALL & PICO STITCHING", action: () => setIsCartOpen(true) },
     { prefix: "AUTHENTIC VARANASI SILK", highlight: "100% PURE CERTIFIED SILK", action: () => triggerToast("Certified Varanasi GI #VNS-2026 & Central Silk Board Mark #SM-9941") },
     { prefix: "PERSONAL STYLING", highlight: "BOOK FREE VIDEO CONSULTATION", action: () => setIsSalonModalOpen(true) },
     { prefix: "MATCHING BLOUSES", highlight: "READY-MADE & UNSTITCHED", action: () => navigateTo('blouses') },
-    { prefix: "DIRECT FROM ARTISANS", highlight: "ETHICALLY SOURCED FROM VARANASI", action: () => navigateTo('sarees') },
+    { prefix: "ETHICALLY SOURCED", highlight: "FROM WEAVERS & ARTISANS ACROSS INDIA", action: () => navigateTo('sarees') },
   ];
 
   // Admin panel (lazy-loaded). Authorization is enforced by the database, not by this route.
@@ -321,7 +348,7 @@ export default function App() {
   const renderEmptyState = (categoryTitle: string = 'Catalogue') => {
     if (isLoadingDb) {
       return (
-        <div className="col-span-full grid grid-cols-2 lg:grid-cols-4 gap-6 my-6" role="status" aria-label="Loading products">
+        <div className="col-span-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 my-6" role="status" aria-label="Loading products">
           {[0, 1, 2, 3].map(i => (
             <div key={i} className="aspect-[3/4] rounded-2xl bg-[#ECE4D8] animate-pulse" />
           ))}
@@ -348,11 +375,9 @@ export default function App() {
           <Sparkles className="w-7 h-7" />
         </div>
         <div className="flex items-center justify-center gap-2 mb-2">
-          <span className="text-gold text-xs">✦</span>
           <span className="text-[10px] tracking-[0.28em] uppercase text-gold-dark font-sans font-semibold">
             NEW COLLECTION COMING SOON
           </span>
-          <span className="text-gold text-xs">✦</span>
         </div>
         <h3 className="font-serif text-2xl sm:text-3xl text-charcoal font-normal mb-3">
           No Products in {categoryTitle} Yet
@@ -368,8 +393,7 @@ export default function App() {
     <div className="bg-oatmeal text-charcoal font-sans selection:bg-gold/30 selection:text-burgundy min-h-screen relative flex flex-col justify-between">
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 bg-[#2A0D11] text-[#FAF4ED] px-5 py-3 rounded-full text-xs font-medium tracking-[0.16em] uppercase border border-gold/40 shadow-2xl flex items-center gap-2 animate-fade-in">
-          <span className="text-gold">✦</span>
+        <div role="status" className="fixed top-[max(1rem,env(safe-area-inset-top))] left-4 right-4 sm:left-auto sm:right-6 sm:top-6 sm:max-w-md z-[60] bg-[#2A0D11] text-[#FAF4ED] px-5 py-3 rounded-2xl sm:rounded-full text-[11px] sm:text-xs font-medium tracking-[0.12em] sm:tracking-[0.16em] leading-relaxed uppercase border border-gold/40 shadow-2xl flex items-center gap-2 animate-fade-in">
           <span>{toastMessage}</span>
         </div>
       )}
@@ -388,7 +412,7 @@ export default function App() {
                 onClick={ad.action}
                 className="flex items-center gap-3.5 mx-6 sm:mx-8 hover:text-white transition-colors cursor-pointer"
               >
-                <span className="text-[8px] text-gold tracking-[0.3em] opacity-90 select-none">✦</span>
+                <span className="w-1 h-1 rounded-full bg-gold/80 shrink-0" aria-hidden="true"></span>
                 <span className="font-normal font-sans tracking-[0.22em] text-[#EADCCE]">
                   {ad.prefix} &nbsp;·&nbsp; <span className="gold-luminous-text font-semibold">{ad.highlight}</span>
                 </span>
@@ -398,39 +422,41 @@ export default function App() {
         </div>
         {/* END: RunningAdsBanner */}
 
+        {/* Click-away layer for the Collections menu (sits under the sticky header) */}
+        {isMenuOpen && <div className="fixed inset-0 z-30" onClick={() => setIsMenuOpen(false)} aria-hidden="true" />}
+
         {/* BEGIN: MainHeader */}
         <header className="w-full border-b border-gold/30 sticky top-0 bg-oatmeal/95 backdrop-blur-md z-40 transition-colors shadow-xs" data-purpose="site-navigation">
           <div className="border-b border-gold/20">
-            <div className="max-w-[1400px] mx-auto px-6 lg:px-12 py-2.5 sm:py-3 flex items-center justify-between">
-              {/* Left Zone: The Art of Banaras */}
-              <div className="flex-1 flex items-center gap-2">
-                <span className="text-gold text-[9px]">✦</span>
-                <span className="gold-metallic-text font-serif italic text-xs sm:text-[14px] tracking-wide font-medium">The Art of Banaras</span>
+            <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-12 py-2 sm:py-3 flex items-center justify-between gap-3">
+              {/* Left Zone: tagline */}
+              <div className="hidden md:flex flex-1 items-center gap-2 min-w-0 pr-3">
+                <span className="gold-metallic-text font-serif italic text-[12px] lg:text-[14px] leading-snug tracking-wide font-medium">Tradition, Artistry &amp; Elegance &ndash; Curated for You</span>
               </div>
               
               {/* Center Zone: Prominent EKAM Wordmark in classic black */}
-              <div className="flex-shrink-0 text-center px-4">
+              <div className="flex-shrink-0 text-center md:px-4">
                 <button 
                   onClick={() => navigateTo('home')}
-                  className="font-serif text-3xl sm:text-4xl md:text-[42px] tracking-[0.45em] uppercase text-black hover:text-[#8E6C29] transition-colors inline-block pl-3 leading-none cursor-pointer"
+                  className="font-serif text-[26px] sm:text-4xl md:text-[42px] tracking-[0.32em] sm:tracking-[0.45em] uppercase text-black hover:text-[#8E6C29] transition-colors inline-block pl-3 leading-none cursor-pointer"
                 >
                   EKAM
                 </button>
               </div>
 
               {/* Right Zone: Search & Bag with Gold Accents */}
-              <div className="flex-1 flex items-center justify-end space-x-6 sm:space-x-7 text-[10px] sm:text-[10.5px] tracking-[0.18em] uppercase font-medium text-charcoal/80">
+              <div className="md:flex-1 flex items-center justify-end gap-3.5 sm:gap-6 text-[10px] sm:text-[10.5px] tracking-[0.18em] uppercase font-medium text-charcoal/80">
                 <button 
                   onClick={() => setIsSearchOpen(!isSearchOpen)}
                   aria-label="Search Collection" 
-                  className="hover:text-gold-dark transition-colors flex items-center gap-1.5 group py-1 cursor-pointer"
+                  className="hover:text-gold-dark transition-colors flex items-center gap-1.5 group py-2.5 sm:py-1 px-0.5 cursor-pointer"
                 >
                   <Search className="w-3.5 h-3.5 stroke-[1.5] group-hover:scale-110 group-hover:text-gold-dark transition-transform" />
                   <span className="hidden sm:inline text-[9.5px] tracking-[0.18em]">Search</span>
                 </button>
                 <button 
                   onClick={() => setIsCartOpen(true)}
-                  className="flex items-center gap-2 group py-1 cursor-pointer" 
+                  className="flex items-center gap-2 group py-2.5 sm:py-1 px-0.5 cursor-pointer" 
                   aria-label="Open Shopping Bag"
                 >
                   <ShoppingBag className="w-3.5 h-3.5 stroke-[1.5] group-hover:text-gold-dark transition-colors" />
@@ -442,11 +468,11 @@ export default function App() {
                 <button 
                   onClick={() => navigateTo('admin')}
                   aria-label="Admin Panel" 
-                  className="hover:text-gold-dark transition-colors flex items-center gap-1.5 group py-1 cursor-pointer text-charcoal/70 border-l border-gold/30 pl-4"
+                  className="hover:text-gold-dark transition-colors flex items-center gap-1.5 group py-2.5 sm:py-1 px-0.5 cursor-pointer text-charcoal/70 border-l border-gold/30 pl-3 sm:pl-4"
                   title="Admin Panel"
                 >
                   <Lock className="w-3.5 h-3.5 stroke-[1.5] group-hover:scale-110 group-hover:text-gold-dark transition-transform" />
-                  <span className="text-[9.5px] tracking-[0.18em]">Admin</span>
+                  <span className="hidden sm:inline text-[9.5px] tracking-[0.18em]">Admin</span>
                 </button>
               </div>
             </div>
@@ -454,7 +480,7 @@ export default function App() {
 
           {/* Search Bar Drawer */}
           {isSearchOpen && (
-            <div className="border-b border-gold/30 bg-oatmeal px-6 py-2.5 animate-fade-in shadow-inner">
+            <div className="border-b border-gold/30 bg-oatmeal px-4 sm:px-6 py-2.5 animate-fade-in shadow-inner">
               <div className="max-w-[700px] mx-auto flex items-center gap-3">
                 <Search className="w-4 h-4 text-gold-dark" />
                 <input
@@ -462,7 +488,7 @@ export default function App() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search by weave, shade, fabric (e.g. Katan, Tanchoi, Indigo, Organza, Blouse)..."
-                  className="flex-1 bg-transparent text-xs tracking-wider border-0 focus:ring-0 focus:outline-none placeholder:text-charcoal/40 font-sans"
+                  className="flex-1 min-w-0 bg-transparent text-xs tracking-wider border-0 focus:ring-0 focus:outline-none placeholder:text-charcoal/40 font-sans"
                   autoFocus
                 />
                 {searchQuery && (
@@ -478,43 +504,66 @@ export default function App() {
           )}
 
           {/* Navigation Category Bar: Opens new pages */}
-          <nav className="max-w-[1400px] mx-auto px-6 lg:px-12">
-            <div className="flex items-center justify-center space-x-10 sm:space-x-14 py-2 sm:py-2.5 text-[10px] sm:text-[10.5px] tracking-[0.22em] uppercase font-medium text-charcoal/80">
+          <nav aria-label="Shop categories" className="max-w-[1400px] mx-auto sm:px-6 lg:px-12 overflow-x-auto scrollbar-none">
+            <div className="flex items-center w-max mx-auto gap-7 sm:gap-10 md:gap-14 px-5 sm:px-0 py-1 sm:py-2.5 text-[10px] sm:text-[10.5px] tracking-[0.22em] uppercase font-medium text-charcoal/80">
               <button 
                 onClick={() => navigateTo('home')}
-                className={`transition-colors duration-200 py-0.5 border-b-2 cursor-pointer ${currentPage === 'home' ? 'border-gold text-burgundy font-semibold' : 'border-transparent hover:text-burgundy hover:border-gold/40'}`}
+                className={`shrink-0 whitespace-nowrap transition-colors duration-200 py-2 sm:py-0.5 border-b-2 cursor-pointer ${currentPage === 'home' ? 'border-gold text-burgundy font-semibold' : 'border-transparent hover:text-burgundy hover:border-gold/40'}`}
               >
                 Home
               </button>
               <button 
                 onClick={() => navigateTo('bestsellers')}
-                className={`transition-colors duration-200 py-0.5 border-b-2 flex items-center gap-1 cursor-pointer ${currentPage === 'bestsellers' ? 'border-gold text-burgundy font-semibold' : 'border-transparent hover:text-burgundy hover:border-gold/40'}`}
+                className={`shrink-0 whitespace-nowrap transition-colors duration-200 py-2 sm:py-0.5 border-b-2 flex items-center gap-1 cursor-pointer ${currentPage === 'bestsellers' ? 'border-gold text-burgundy font-semibold' : 'border-transparent hover:text-burgundy hover:border-gold/40'}`}
               >
                 <span>Bestsellers</span>
-                <span className="text-[10px] text-amber-500">★</span>
+                
               </button>
               <button 
                 onClick={() => navigateTo('new-arrivals')}
-                className={`transition-colors duration-200 py-0.5 border-b-2 cursor-pointer ${currentPage === 'new-arrivals' ? 'border-gold text-burgundy font-semibold' : 'border-transparent hover:text-burgundy hover:border-gold/40'}`}
+                className={`shrink-0 whitespace-nowrap transition-colors duration-200 py-2 sm:py-0.5 border-b-2 cursor-pointer ${currentPage === 'new-arrivals' ? 'border-gold text-burgundy font-semibold' : 'border-transparent hover:text-burgundy hover:border-gold/40'}`}
               >
                 New Arrivals
               </button>
               <button 
                 onClick={() => navigateTo('sarees')}
-                className={`transition-colors duration-200 py-0.5 border-b-2 flex items-center gap-1.5 cursor-pointer ${currentPage === 'sarees' ? 'border-gold text-burgundy font-semibold' : 'border-transparent hover:text-burgundy hover:border-gold/40'}`}
+                className={`shrink-0 whitespace-nowrap transition-colors duration-200 py-2 sm:py-0.5 border-b-2 flex items-center gap-1.5 cursor-pointer ${currentPage === 'sarees' ? 'border-gold text-burgundy font-semibold' : 'border-transparent hover:text-burgundy hover:border-gold/40'}`}
               >
                 <span>Sarees</span>
                 <ChevronDown className="w-2.5 h-2.5 opacity-60" />
               </button>
               <button 
                 onClick={() => navigateTo('blouses')}
-                className={`transition-colors duration-200 py-0.5 border-b-2 flex items-center gap-1.5 cursor-pointer ${currentPage === 'blouses' ? 'border-gold text-burgundy font-semibold' : 'border-transparent hover:text-burgundy hover:border-gold/40'}`}
+                className={`shrink-0 whitespace-nowrap transition-colors duration-200 py-2 sm:py-0.5 border-b-2 flex items-center gap-1.5 cursor-pointer ${currentPage === 'blouses' ? 'border-gold text-burgundy font-semibold' : 'border-transparent hover:text-burgundy hover:border-gold/40'}`}
               >
                 <span>Blouses</span>
                 <ChevronDown className="w-2.5 h-2.5 opacity-60" />
               </button>
+              <button
+                type="button"
+                onClick={() => setIsMenuOpen((o) => !o)}
+                aria-expanded={isMenuOpen}
+                aria-controls="collections-menu"
+                className={`shrink-0 whitespace-nowrap transition-colors duration-200 py-2 sm:py-0.5 border-b-2 flex items-center gap-1.5 cursor-pointer ${isMenuOpen || currentPage === 'collections' || currentPage === 'collection' ? 'border-gold text-burgundy font-semibold' : 'border-transparent hover:text-burgundy hover:border-gold/40'}`}
+              >
+                <span>Collections</span>
+                <ChevronDown className={`w-2.5 h-2.5 opacity-60 transition-transform ${isMenuOpen ? 'rotate-180' : ''}`} />
+              </button>
+              <button
+                type="button"
+                onClick={() => navigateTo('ekaah')}
+                className={`shrink-0 whitespace-nowrap transition-colors duration-200 py-2 sm:py-0.5 border-b-2 cursor-pointer tracking-[0.3em] ${currentPage === 'ekaah' ? 'border-gold text-burgundy font-semibold' : 'border-transparent text-gold-dark hover:text-burgundy hover:border-gold/40'}`}
+              >
+                Ekaah
+              </button>
             </div>
           </nav>
+          {isMenuOpen && (
+            <CollectionsMenu
+              onSelect={openCollection}
+              onBrowseAll={() => { setIsMenuOpen(false); navigateTo('collections'); }}
+            />
+          )}
         </header>
         {/* END: MainHeader */}
 
@@ -554,21 +603,21 @@ export default function App() {
                         New Arrivals
                       </button>
                     </div>
-                    <div className="grid grid-cols-3 gap-5 pt-4 sm:pt-5 border-t border-gold/30 max-w-lg" data-purpose="provenance-metrics">
+                    <div className="grid grid-cols-3 gap-3 sm:gap-5 pt-4 sm:pt-5 border-t border-gold/30 max-w-lg" data-purpose="provenance-metrics">
                       <div>
-                        <p className="font-serif text-2xl sm:text-3xl lg:text-4xl font-normal tracking-tight leading-none mb-1 flex items-baseline gap-1">
+                        <p className="font-serif text-xl min-[400px]:text-2xl sm:text-3xl lg:text-4xl font-normal tracking-tight leading-none mb-1 flex items-baseline gap-1">
                           <span className="gold-metallic-text font-serif">100%</span>
                         </p>
                         <p className="text-[9px] sm:text-[10px] text-charcoal/60 tracking-[0.16em] uppercase leading-tight font-sans">Pure Mulberry Silk</p>
                       </div>
                       <div>
-                        <p className="font-serif text-2xl sm:text-3xl lg:text-4xl font-normal tracking-tight leading-none mb-1 flex items-baseline gap-1">
+                        <p className="font-serif text-xl min-[400px]:text-2xl sm:text-3xl lg:text-4xl font-normal tracking-tight leading-none mb-1 flex items-baseline gap-1">
                           <span className="gold-metallic-text font-serif">Handmade</span>
                         </p>
                         <p className="text-[9px] sm:text-[10px] text-charcoal/60 tracking-[0.16em] uppercase leading-tight font-sans">Traditional Craft</p>
                       </div>
                       <div>
-                        <p className="font-serif text-2xl sm:text-3xl lg:text-4xl font-normal tracking-tight leading-none mb-1 flex items-baseline gap-1">
+                        <p className="font-serif text-xl min-[400px]:text-2xl sm:text-3xl lg:text-4xl font-normal tracking-tight leading-none mb-1 flex items-baseline gap-1">
                           <span className="gold-metallic-text font-serif">Direct</span>
                         </p>
                         <p className="text-[9px] sm:text-[10px] text-charcoal/60 tracking-[0.16em] uppercase leading-tight font-sans">From Varanasi Artisans</p>
@@ -588,10 +637,8 @@ export default function App() {
                         }}
                       />
                       <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-black/60 via-black/15 to-transparent pointer-events-none"></div>
-                      <div className="absolute top-6 left-1/2 -translate-x-1/2 text-center text-[8px] sm:text-[8.5px] tracking-[0.32em] uppercase bg-burgundy-900/90 backdrop-blur-md px-4 py-1.5 rounded-full border border-gold/60 shadow-lg flex items-center gap-1.5 whitespace-nowrap">
-                        <span className="text-[7px] text-gold">✦</span>
+                      <div className="absolute top-12 sm:top-10 lg:top-6 left-1/2 -translate-x-1/2 text-center text-[8px] sm:text-[8.5px] tracking-[0.32em] uppercase bg-burgundy-900/90 backdrop-blur-md px-4 py-1.5 rounded-full border border-gold/60 shadow-lg flex items-center gap-1.5 whitespace-nowrap">
                         <span className="gold-luminous-text font-semibold">PURE SILK · BANARASI SAREE</span>
-                        <span className="text-[7px] text-gold">✦</span>
                       </div>
                     </div>
                   </div>
@@ -605,7 +652,6 @@ export default function App() {
               <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 pb-4 border-b border-gold/30">
                 <div>
                   <div className="flex items-center gap-2 mb-2">
-                    <span className="text-[9px] text-gold">✦</span>
                     <span className="text-[10px] tracking-[0.3em] uppercase text-gold-dark font-medium font-sans">
                       FEATURED COLLECTION
                     </span>
@@ -627,7 +673,7 @@ export default function App() {
               </div>
 
               {/* Real Products Bestseller Cards Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-7 lg:gap-8">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 sm:gap-7 lg:gap-8">
                 {(bestsellersList.length > 0 ? bestsellersList : productsList.slice(0, 4)).map((product) => (
                   <ProductCard
                     key={product.id}
@@ -636,7 +682,7 @@ export default function App() {
                     onSelectShade={(sIdx) => setSelectedShades(prev => ({ ...prev, [product.id]: sIdx }))}
                     isFavorite={!!favorites[product.id]}
                     onToggleFavorite={(e) => toggleFavorite(product.id, e)}
-                    onQuickView={() => setQuickViewProduct(product)}
+                    onQuickView={() => openProduct(product)}
                     onAddToCart={() => addToCart(product, selectedShades[product.id] || 0)}
                   />
                 ))}
@@ -691,7 +737,7 @@ export default function App() {
             {/* END: BestsellerSection */}
 
             {/* ==================== CUSTOMER REVIEWS & HEIRLOOM DIARIES SECTION ==================== */}
-            <section data-purpose="customer-reviews-section" className="py-20 lg:py-24 border-t border-gold/30 bg-gradient-to-b from-[#FAF7F2] via-white/80 to-[#FAF7F2] relative overflow-hidden">
+            <section data-purpose="customer-reviews-section" className="py-14 sm:py-20 lg:py-24 border-t border-gold/30 bg-gradient-to-b from-[#FAF7F2] via-white/80 to-[#FAF7F2] relative overflow-hidden">
               {/* Decorative subtle ambient gold glow */}
               <div className="absolute top-0 right-1/4 w-96 h-96 bg-gold/5 rounded-full blur-3xl pointer-events-none" />
               <div className="absolute bottom-0 left-1/4 w-96 h-96 bg-burgundy/5 rounded-full blur-3xl pointer-events-none" />
@@ -701,11 +747,9 @@ export default function App() {
                 <div className="flex flex-col md:flex-row md:items-end justify-between gap-8 mb-12">
                   <div className="max-w-2xl">
                     <div className="flex items-center gap-2 mb-3">
-                      <span className="text-gold text-xs">✦</span>
                       <span className="text-[10px] tracking-[0.3em] uppercase text-gold-dark font-sans font-semibold">
                         CUSTOMER REVIEWS &amp; STORIES
                       </span>
-                      <span className="text-gold text-xs">✦</span>
                     </div>
                     <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl text-charcoal font-normal tracking-tight leading-tight">
                       Loved by our customers, <br className="hidden sm:inline" />
@@ -718,7 +762,7 @@ export default function App() {
 
                   {/* Trust badge & CTA */}
                   <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5 p-5 rounded-2xl bg-white/95 border border-gold/40 shadow-[0_10px_30px_rgba(197,155,75,0.12)]">
-                    <div className="border-r border-gold/30 pr-5">
+                    <div className="sm:border-r border-gold/30 sm:pr-5">
                       <div className="flex items-center gap-1.5 mb-1">
                         <span className="font-serif text-3xl font-medium text-charcoal">4.96</span>
                         <span className="text-xs text-charcoal/50">/ 5.0</span>
@@ -788,22 +832,22 @@ export default function App() {
                 {/* Trust Metrics Bar */}
                 <div className="mt-14 p-6 rounded-2xl bg-white/70 border border-gold/30 grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
                   <div className="p-2">
-                    <span className="text-gold text-xs block mb-1">✦ 100% ✦</span>
+                    <span className="text-gold-dark text-[10px] tracking-[0.18em] block mb-1">100%</span>
                     <h5 className="font-serif text-sm sm:text-base text-charcoal font-medium">100% Pure Silk</h5>
                     <p className="text-[10px] text-charcoal/60 mt-0.5">Government accredited pure Mulberry silk</p>
                   </div>
                   <div className="p-2 border-l border-gold/20">
-                    <span className="text-gold text-xs block mb-1">✦ HANDMADE ✦</span>
+                    <span className="text-gold-dark text-[10px] tracking-[0.18em] block mb-1">HANDMADE</span>
                     <h5 className="font-serif text-sm sm:text-base text-charcoal font-medium">Made in Varanasi</h5>
                     <p className="text-[10px] text-charcoal/60 mt-0.5">Authentic artisan craftsmanship</p>
                   </div>
                   <div className="p-2 border-l-0 md:border-l border-gold/20">
-                    <span className="text-gold text-xs block mb-1">✦ FREE FINISHING ✦</span>
+                    <span className="text-gold-dark text-[10px] tracking-[0.18em] block mb-1">FREE FINISHING</span>
                     <h5 className="font-serif text-sm sm:text-base text-charcoal font-medium">Free Fall &amp; Pico</h5>
                     <p className="text-[10px] text-charcoal/60 mt-0.5">Ready to wear right out of the box</p>
                   </div>
                   <div className="p-2 border-l border-gold/20">
-                    <span className="text-gold text-xs block mb-1">✦ WORLDWIDE ✦</span>
+                    <span className="text-gold-dark text-[10px] tracking-[0.18em] block mb-1">WORLDWIDE</span>
                     <h5 className="font-serif text-sm sm:text-base text-charcoal font-medium">Insured Express Shipping</h5>
                     <p className="text-[10px] text-charcoal/60 mt-0.5">Safe delivery in luxury protective packaging</p>
                   </div>
@@ -813,296 +857,194 @@ export default function App() {
           </>
         )}
 
-        {/* -------------------- VIEW 2: DEDICATED NEW ARRIVALS PAGE -------------------- */}
-        {currentPage === 'new-arrivals' && (
-          <section className="py-10 lg:py-16 max-w-[1400px] mx-auto px-6 lg:px-12 animate-fade-in">
-            {/* Breadcrumb */}
-            <div className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-charcoal/60 mb-6">
-              <button onClick={() => navigateTo('home')} className="hover:text-burgundy transition-colors cursor-pointer">Home</button>
-              <ChevronRight className="w-3 h-3 opacity-40" />
-              <span className="text-burgundy font-medium">New Arrivals</span>
-            </div>
-
-            {/* Page Header */}
-            <div className="border-b border-gold/30 pb-8 mb-10">
-              <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl text-[#241718] font-normal mb-4">
-                New Arrivals <span className="italic gold-metallic-text font-serif font-light">Collection</span>
-              </h1>
-              <p className="text-charcoal/70 text-sm max-w-2xl leading-relaxed font-light">
-                Explore our latest collection of handcrafted pure silk Banarasi sarees and blouses, made with care by skilled artisans in Varanasi.
-              </p>
-            </div>
-
-            {/* Sub-Filters with Gold Accents */}
-            <div className="flex flex-wrap items-center justify-between gap-4 mb-10 pb-4 border-b border-gold/20 text-xs tracking-[0.16em] uppercase text-charcoal/70">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-semibold text-burgundy mr-1">Filter Fabric:</span>
-                {['all', 'Katan Silk', 'Tanchoi Silk', 'Kora Organza'].map((f) => (
-                  <button
-                    key={f}
-                    onClick={() => setFabricFilter(f === 'all' ? 'all' : f)}
-                    className={`px-4 py-1.5 rounded-full border transition-all cursor-pointer ${fabricFilter.toLowerCase() === f.toLowerCase() ? 'bg-burgundy text-[#FAF6F0] border-gold/60 shadow-xs' : 'bg-white/80 border-gold/30 hover:border-gold hover:text-burgundy'}`}
-                  >
-                    {f === 'all' ? 'All Fabrics' : f}
-                  </button>
-                ))}
-              </div>
-              <span className="text-[10px] text-charcoal/60">
-                {displayedProducts.length} NEW PIECES AVAILABLE
-              </span>
-            </div>
-
-            {/* Product Grid with Gold Bordering */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-7 lg:gap-8">
-              {displayedProducts.map((product) => (
+        {/* -------------------- LISTING PAGES: bestsellers, new arrivals, sarees, blouses -------------------- */}
+        {(currentPage === 'bestsellers' || currentPage === 'new-arrivals' || currentPage === 'sarees' || currentPage === 'blouses') && (() => {
+          const config = {
+            bestsellers: {
+              breadcrumb: 'Bestsellers',
+              eyebrow: 'Curated by store admin',
+              title: <>Bestsellers <span className="italic gold-metallic-text font-serif font-light">Collection</span></>,
+              description: 'Our most celebrated and favored creations. Only products tagged as Bestsellers by store administration are presented here.',
+              empty: 'Bestsellers',
+            },
+            'new-arrivals': {
+              breadcrumb: 'New Arrivals',
+              eyebrow: undefined,
+              title: <>New Arrivals <span className="italic gold-metallic-text font-serif font-light">Collection</span></>,
+              description: 'Explore our latest collection of handcrafted pure silk Banarasi sarees and blouses, made with care by skilled artisans in Varanasi.',
+              empty: 'New Arrivals',
+            },
+            sarees: {
+              breadcrumb: 'All Sarees',
+              eyebrow: undefined,
+              title: <>The Pure Silk <span className="italic gold-metallic-text font-serif font-light">Sarees Collection</span></>,
+              description: 'Each saree is handcrafted with pure silk and traditional zari work. Made to be cherished and worn across weddings, celebrations, and festive occasions.',
+              empty: 'Sarees',
+            },
+            blouses: {
+              breadcrumb: 'Blouses',
+              eyebrow: undefined,
+              title: <>Blouses <span className="italic gold-metallic-text font-serif font-light">&amp; Fabrics</span></>,
+              description: 'Tailored with pure mulmul linings and generous seam allowances, or selected as raw unstitched cloth pieces for custom designer ateliers.',
+              empty: 'Blouses',
+            },
+          }[currentPage];
+          const blouseLabel = (v: string) => (v === 'ready-made' ? 'Ready-made tailored' : v === 'unstitched' ? 'Unstitched cloth pieces' : v);
+          return (
+            <CatalogPage
+              key={`${currentPage}:${currentPage === 'blouses' ? blouseTypeFilter : ''}`}
+              products={displayedProducts}
+              breadcrumb={config.breadcrumb}
+              eyebrow={config.eyebrow}
+              title={config.title}
+              description={config.description}
+              categoryHeading={currentPage === 'blouses' ? 'Type' : 'Category'}
+              categoryLabel={currentPage === 'blouses' ? blouseLabel : undefined}
+ knownCategories={currentPage === 'blouses' ? BLOUSE_SUBCATEGORIES : SAREE_SUBCATEGORIES}
+              initialCategory={currentPage === 'blouses' && blouseTypeFilter !== 'all' ? blouseTypeFilter : undefined}
+              emptyState={<div className="grid">{renderEmptyState(config.empty)}</div>}
+              onHome={() => navigateTo('home')}
+              renderCard={(product) => (
                 <ProductCard
-                  key={product.id}
                   product={product}
                   selectedShadeIndex={selectedShades[product.id] || 0}
                   onSelectShade={(sIdx) => setSelectedShades(prev => ({ ...prev, [product.id]: sIdx }))}
                   isFavorite={!!favorites[product.id]}
                   onToggleFavorite={(e) => toggleFavorite(product.id, e)}
-                  onQuickView={() => setQuickViewProduct(product)}
+                  onQuickView={() => openProduct(product)}
                   onAddToCart={() => addToCart(product, selectedShades[product.id] || 0)}
                 />
-              ))}
-              {displayedProducts.length === 0 && renderEmptyState('New Arrivals')}
-            </div>
-          </section>
+              )}
+            />
+          );
+        })()}
+        {/* -------------------- EKAAH: UNIQUELY YOU -------------------- */}
+        {currentPage === 'ekaah' && (
+          <EkaahPage
+            products={productsList.filter((p) => p.subCategory === EKAAH_SUBCATEGORY)}
+            onOpen={openProduct}
+            onBrowseSarees={() => navigateTo('sarees')}
+          />
+        )}
+        {/* -------------------- COLLECTIONS INDEX -------------------- */}
+        {currentPage === 'collections' && (
+          <CollectionsIndex products={productsList} onOpen={openCollection} onHome={() => navigateTo('home')} />
         )}
 
-        {/* -------------------- VIEW 2.5: DEDICATED BESTSELLERS PAGE -------------------- */}
-        {currentPage === 'bestsellers' && (
-          <section className="py-10 lg:py-16 max-w-[1400px] mx-auto px-6 lg:px-12 animate-fade-in">
-            {/* Breadcrumb */}
-            <div className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-charcoal/60 mb-6">
-              <button onClick={() => navigateTo('home')} className="hover:text-burgundy transition-colors cursor-pointer">Home</button>
-              <ChevronRight className="w-3 h-3 opacity-40" />
-              <span className="text-burgundy font-medium">Bestsellers</span>
-            </div>
-
-            {/* Page Header */}
-            <div className="border-b border-gold/30 pb-8 mb-10">
-              <div className="flex items-center gap-2 mb-2">
-                <span className="text-amber-500 text-sm">★</span>
-                <span className="text-[10px] tracking-[0.28em] uppercase text-gold-dark font-sans font-semibold">
-                  CURATED BY STORE ADMIN
-                </span>
-              </div>
-              <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl text-[#241718] font-normal mb-4">
-                Bestsellers <span className="italic gold-metallic-text font-serif font-light">Collection</span>
-              </h1>
-              <p className="text-charcoal/70 text-sm max-w-2xl leading-relaxed font-light">
-                Our most celebrated and favored creations. Only products tagged as Bestsellers by store administration are presented here.
-              </p>
-            </div>
-
-            {/* Sub-Category Filter Bar */}
-            <div className="mb-10 pb-6 border-b border-gold/20">
-              <div className="flex items-center justify-between mb-3 text-xs tracking-[0.16em] uppercase">
-                <span className="font-semibold text-burgundy">Sub-Category:</span>
-                <span className="text-[10px] text-charcoal/60">
-                  {displayedProducts.length} BESTSELLERS AVAILABLE
-                </span>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
+        {/* -------------------- ONE COLLECTION -------------------- */}
+        {currentPage === 'collection' && (() => {
+          const item = findCollection(currentCollectionSlug);
+          if (!item) {
+            return (
+              <section className="max-w-[1400px] mx-auto px-6 lg:px-12 py-20 text-center">
+                <h1 className="font-serif text-3xl sm:text-4xl text-charcoal font-normal mb-2">We could not find that collection</h1>
+                <p className="text-sm text-charcoal/60 mb-6">The link may be out of date.</p>
                 <button
-                  onClick={() => setSareeSubCategoryFilter('all')}
-                  className={`px-3.5 py-1.5 rounded-full border text-xs tracking-wider uppercase transition-all cursor-pointer ${
-                    sareeSubCategoryFilter === 'all'
-                      ? 'bg-burgundy text-[#FAF6F0] border-gold/60 shadow-xs font-semibold'
-                      : 'bg-white/80 border-gold/30 hover:border-gold hover:text-burgundy text-charcoal/70'
-                  }`}
+                  onClick={() => navigateTo('collections')}
+                  className="px-7 py-3 bg-burgundy hover:bg-[#581720] text-[#FAF6F0] rounded-full text-xs uppercase tracking-[0.2em] border border-gold/50 cursor-pointer"
                 >
-                  All Sub-Categories
+                  Browse all collections
                 </button>
-                {SAREE_SUBCATEGORIES.map((sub) => (
-                  <button
-                    key={sub}
-                    onClick={() => setSareeSubCategoryFilter(sub)}
-                    className={`px-3.5 py-1.5 rounded-full border text-xs tracking-wider uppercase transition-all cursor-pointer ${
-                      sareeSubCategoryFilter === sub
-                        ? 'bg-burgundy text-[#FAF6F0] border-gold/60 shadow-xs font-semibold'
-                        : 'bg-white/80 border-gold/30 hover:border-gold hover:text-burgundy text-charcoal/70'
-                    }`}
-                  >
-                    {sub}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Product Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-7 lg:gap-8">
-              {displayedProducts.map((product) => (
+              </section>
+            );
+          }
+          return (
+            <CatalogPage
+              key={`collection:${item.slug}`}
+              products={productsList.filter((p) => p.collections.includes(item.slug))}
+              breadcrumb={item.name}
+              eyebrow={item.group.title}
+              title={item.name}
+              description={item.description}
+              knownCategories={SAREE_SUBCATEGORIES}
+              emptyState={<div className="grid">{renderEmptyState(item.name)}</div>}
+              onHome={() => navigateTo('home')}
+              renderCard={(product) => (
                 <ProductCard
-                  key={product.id}
                   product={product}
                   selectedShadeIndex={selectedShades[product.id] || 0}
                   onSelectShade={(sIdx) => setSelectedShades(prev => ({ ...prev, [product.id]: sIdx }))}
                   isFavorite={!!favorites[product.id]}
                   onToggleFavorite={(e) => toggleFavorite(product.id, e)}
-                  onQuickView={() => setQuickViewProduct(product)}
+                  onQuickView={() => openProduct(product)}
                   onAddToCart={() => addToCart(product, selectedShades[product.id] || 0)}
                 />
-              ))}
-              {displayedProducts.length === 0 && renderEmptyState('Bestsellers')}
-            </div>
-          </section>
-        )}
-
-        {/* -------------------- VIEW 3: DEDICATED SAREES PAGE -------------------- */}
-        {currentPage === 'sarees' && (
-          <section className="py-10 lg:py-16 max-w-[1400px] mx-auto px-6 lg:px-12 animate-fade-in">
-            {/* Breadcrumb */}
-            <div className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-charcoal/60 mb-6">
-              <button onClick={() => navigateTo('home')} className="hover:text-burgundy transition-colors cursor-pointer">Home</button>
-              <ChevronRight className="w-3 h-3 opacity-40" />
-              <span className="text-burgundy font-medium">All Sarees</span>
-            </div>
-
-            {/* Page Header */}
-            <div className="border-b border-gold/30 pb-8 mb-10">
-              <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl text-[#241718] font-normal mb-4">
-                The Pure Silk <span className="italic gold-metallic-text font-serif font-light">Sarees Collection</span>
-              </h1>
-              <p className="text-charcoal/70 text-sm max-w-2xl leading-relaxed font-light">
-                Each saree is handcrafted with pure silk and traditional zari work. Made to be cherished and worn across weddings, celebrations, and festive occasions.
-              </p>
-            </div>
-
-            {/* Saree Sub-Category Refine Bar with 12 verified categories */}
-            <div className="mb-10 pb-6 border-b border-gold/20">
-              <div className="flex items-center justify-between mb-3 text-xs tracking-[0.16em] uppercase">
-                <span className="font-semibold text-burgundy">Sub-Category:</span>
-                <span className="text-[10px] text-charcoal/60">
-                  {displayedProducts.length} SAREES AVAILABLE
-                </span>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
+              )}
+            />
+          );
+        })()}
+        {/* -------------------- PRODUCT DETAIL PAGE -------------------- */}
+        {currentPage === 'product' && (() => {
+          const product = productsList.find((p) => p.id === currentProductId);
+          if (!product) {
+            if (isLoadingDb) {
+              return (
+                <section className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-12 py-12" role="status" aria-label="Loading product">
+                  <div className="grid lg:grid-cols-12 gap-10">
+                    <div className="lg:col-span-7 aspect-[3/4] max-h-[70vh] rounded-2xl bg-[#ECE4D8] animate-pulse" />
+                    <div className="lg:col-span-5 space-y-4">
+                      <div className="h-4 w-40 rounded bg-[#ECE4D8] animate-pulse" />
+                      <div className="h-12 w-3/4 rounded bg-[#ECE4D8] animate-pulse" />
+                      <div className="h-8 w-32 rounded bg-[#ECE4D8] animate-pulse" />
+                      <div className="h-24 rounded bg-[#ECE4D8] animate-pulse" />
+                    </div>
+                  </div>
+                </section>
+              );
+            }
+            return (
+              <section className="max-w-[1400px] mx-auto px-6 lg:px-12 py-20 text-center">
+                <div className="w-14 h-14 mx-auto mb-4 rounded-full bg-gold/10 border border-gold/40 flex items-center justify-center text-gold">
+                  <Sparkles className="w-6 h-6" />
+                </div>
+                <h1 className="font-serif text-3xl sm:text-4xl text-charcoal font-normal mb-2">This piece is no longer available</h1>
+                <p className="text-sm text-charcoal/60 mb-6">It may have been removed from the collection, or the link is incorrect.</p>
                 <button
-                  onClick={() => setSareeSubCategoryFilter('all')}
-                  className={`px-3.5 py-1.5 rounded-full border text-xs tracking-wider uppercase transition-all cursor-pointer ${
-                    sareeSubCategoryFilter === 'all'
-                      ? 'bg-burgundy text-[#FAF6F0] border-gold/60 shadow-xs font-semibold'
-                      : 'bg-white/80 border-gold/30 hover:border-gold hover:text-burgundy text-charcoal/70'
-                  }`}
+                  onClick={() => navigateTo('sarees')}
+                  className="px-7 py-3 bg-burgundy hover:bg-[#581720] text-[#FAF6F0] rounded-full text-xs uppercase tracking-[0.2em] border border-gold/50 cursor-pointer"
                 >
-                  All Sub-Categories
+                  Browse Sarees
                 </button>
-                {SAREE_SUBCATEGORIES.map((sub) => (
-                  <button
-                    key={sub}
-                    onClick={() => setSareeSubCategoryFilter(sub)}
-                    className={`px-3.5 py-1.5 rounded-full border text-xs tracking-wider uppercase transition-all cursor-pointer ${
-                      sareeSubCategoryFilter === sub
-                        ? 'bg-burgundy text-[#FAF6F0] border-gold/60 shadow-xs font-semibold'
-                        : 'bg-white/80 border-gold/30 hover:border-gold hover:text-burgundy text-charcoal/70'
-                    }`}
-                  >
-                    {sub}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Product Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-7 lg:gap-8">
-              {displayedProducts.map((product) => (
+              </section>
+            );
+          }
+          const related = productsList
+            .filter((p) => p.id !== product.id && p.category === product.category)
+            .sort((a, b) => Number(b.inStock) - Number(a.inStock))
+            .slice(0, 4);
+          return (
+            <ProductPage
+              key={product.id}
+              product={product}
+              selectedShadeIndex={selectedShades[product.id] || 0}
+              onSelectShade={(sIdx) => setSelectedShades((prev) => ({ ...prev, [product.id]: sIdx }))}
+              isFavorite={!!favorites[product.id]}
+              onToggleFavorite={(e) => toggleFavorite(product.id, e)}
+              onAddToCart={() => addToCart(product, selectedShades[product.id] || 0)}
+              onNotify={() => triggerToast(`Waitlist confirmed! We will notify you when ${product.name} is back in stock.`)}
+              onNavigate={navigateTo}
+              related={related}
+              renderRelatedCard={(p) => (
                 <ProductCard
-                  key={product.id}
-                  product={product}
-                  selectedShadeIndex={selectedShades[product.id] || 0}
-                  onSelectShade={(sIdx) => setSelectedShades(prev => ({ ...prev, [product.id]: sIdx }))}
-                  isFavorite={!!favorites[product.id]}
-                  onToggleFavorite={(e) => toggleFavorite(product.id, e)}
-                  onQuickView={() => setQuickViewProduct(product)}
-                  onAddToCart={() => addToCart(product, selectedShades[product.id] || 0)}
+                  product={p}
+                  selectedShadeIndex={selectedShades[p.id] || 0}
+                  onSelectShade={(sIdx) => setSelectedShades((prev) => ({ ...prev, [p.id]: sIdx }))}
+                  isFavorite={!!favorites[p.id]}
+                  onToggleFavorite={(e) => toggleFavorite(p.id, e)}
+                  onQuickView={() => openProduct(p)}
+                  onAddToCart={() => addToCart(p, selectedShades[p.id] || 0)}
                 />
-              ))}
-              {displayedProducts.length === 0 && renderEmptyState('Sarees')}
-            </div>
-          </section>
-        )}
-
-        {/* -------------------- VIEW 4: DEDICATED BLOUSES PAGE -------------------- */}
-        {currentPage === 'blouses' && (
-          <section className="py-10 lg:py-16 max-w-[1400px] mx-auto px-6 lg:px-12 animate-fade-in">
-            {/* Breadcrumb */}
-            <div className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-charcoal/60 mb-6">
-              <button onClick={() => navigateTo('home')} className="hover:text-burgundy transition-colors cursor-pointer">Home</button>
-              <ChevronRight className="w-3 h-3 opacity-40" />
-              <span className="text-burgundy font-medium">Blouses</span>
-            </div>
-
-            {/* Page Header */}
-            <div className="border-b border-gold/30 pb-8 mb-10">
-              <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl text-[#241718] font-normal mb-4">
-                Blouses <span className="italic gold-metallic-text font-serif font-light">&amp; Fabrics</span>
-              </h1>
-              <p className="text-charcoal/70 text-sm max-w-2xl leading-relaxed font-light">
-                Tailored with pure mulmul linings and generous seam allowances, or selected as raw unstitched cloth pieces for custom designer ateliers.
-              </p>
-            </div>
-
-            {/* Blouses Category Filter Bar with Gold Styling */}
-            <div className="flex flex-wrap items-center justify-between gap-4 mb-10 pb-4 border-b border-gold/20 text-xs tracking-[0.16em] uppercase text-charcoal/70">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <button
-                  onClick={() => setBlouseTypeFilter('all')}
-                  className={`px-5 py-2 rounded-full border transition-all cursor-pointer ${blouseTypeFilter === 'all' ? 'bg-burgundy text-[#FAF6F0] border-gold/60 shadow-xs' : 'bg-white/80 border-gold/30 hover:border-gold hover:text-burgundy'}`}
-                >
-                  All Blouses
-                </button>
-                <button
-                  onClick={() => setBlouseTypeFilter('ready-made')}
-                  className={`px-5 py-2 rounded-full border transition-all cursor-pointer ${blouseTypeFilter === 'ready-made' ? 'bg-burgundy text-[#FAF6F0] border-gold/60 shadow-xs' : 'bg-white/80 border-gold/30 hover:border-gold hover:text-burgundy'}`}
-                >
-                  Ready-Made Tailored
-                </button>
-                <button
-                  onClick={() => setBlouseTypeFilter('unstitched')}
-                  className={`px-5 py-2 rounded-full border transition-all cursor-pointer ${blouseTypeFilter === 'unstitched' ? 'bg-burgundy text-[#FAF6F0] border-gold/60 shadow-xs' : 'bg-white/80 border-gold/30 hover:border-gold hover:text-burgundy'}`}
-                >
-                  Unstitched Cloth Pieces (1m - 1.2m)
-                </button>
-              </div>
-              <span className="text-[10px] text-charcoal/60">
-                {displayedProducts.length} BLOUSE DESIGNS AVAILABLE
-              </span>
-            </div>
-
-            {/* Product Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-7 lg:gap-8">
-              {displayedProducts.map((product) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  selectedShadeIndex={selectedShades[product.id] || 0}
-                  onSelectShade={(sIdx) => setSelectedShades(prev => ({ ...prev, [product.id]: sIdx }))}
-                  isFavorite={!!favorites[product.id]}
-                  onToggleFavorite={(e) => toggleFavorite(product.id, e)}
-                  onQuickView={() => setQuickViewProduct(product)}
-                  onAddToCart={() => addToCart(product, selectedShades[product.id] || 0)}
-                  subCategoryLabel={product.subCategory === 'ready-made' ? 'Ready-Made (Sizes 34-42)' : 'Unstitched Cut Piece'}
-                />
-              ))}
-              {displayedProducts.length === 0 && renderEmptyState('Blouses')}
-            </div>
-          </section>
-        )}
-
+              )}
+            />
+          );
+        })()}
         {/* BEGIN: TraceabilityBanner (Shown across pages for authenticity) */}
         <section className="bg-burgundy text-[#F4EDE2] py-16 sm:py-20 border-y border-burgundy-900 mt-12" data-purpose="loom-traceability" id="weavers">
           <div className="max-w-[1200px] mx-auto px-6 lg:px-12 text-center">
-            <div className="inline-flex items-center gap-5 justify-center text-[10px] tracking-[0.3em] uppercase text-gold mb-8 border-b border-gold/20 pb-4 flex-wrap">
-              <span className="text-[9px]">✦</span>
+            <div className="inline-flex flex-col sm:flex-row items-center gap-2.5 sm:gap-5 justify-center text-center text-[10px] tracking-[0.3em] uppercase text-gold mb-8 border-b border-gold/20 pb-4 flex-wrap sm:[&>span+span]:border-l sm:[&>span+span]:border-gold/30 sm:[&>span+span]:pl-5">
               <span>Silk Mark Certified 100% Pure Mulberry Silk</span>
-              <span className="text-[9px]">✦</span>
               <span>Geographical Indication (GI) Varanasi #VNS-2026</span>
-              <span className="text-[9px]">✦</span>
               <span>Zero Synthetic Rayon</span>
-              <span className="text-[9px]">✦</span>
             </div>
             <blockquote className="font-serif text-3xl sm:text-4xl md:text-5xl font-light italic leading-snug max-w-4xl mx-auto mb-6 text-[#FAF4EA]">
               “A true Banarasi is not created by machines in hours, but through conversations between <span className="gold-luminous-text font-normal not-italic">fingers and silk</span> over weeks.”
@@ -1160,13 +1102,12 @@ export default function App() {
       </div>
 
       {/* BEGIN: SiteFooter */}
-      <footer className="bg-oatmeal text-charcoal pt-16 pb-12 border-t border-gold/30" data-purpose="site-footer">
+      <footer className="bg-oatmeal text-charcoal pt-12 sm:pt-16 pb-10 sm:pb-12 border-t border-gold/30" data-purpose="site-footer">
         <div className="max-w-[1400px] mx-auto px-6 lg:px-12">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 lg:gap-8 pb-14 border-b border-gold/20">
             {/* Col 1 & 2: Brand Manifesto & Newsletter */}
             <div className="lg:col-span-2 pr-0 lg:pr-8">
               <div className="flex items-center gap-2 mb-4">
-                <span className="text-gold text-xs">✦</span>
                 <span className="font-serif text-3xl tracking-[0.42em] uppercase text-black font-medium">
                   EKAM
                 </span>
@@ -1185,8 +1126,8 @@ export default function App() {
                 }}
               >
                 <input 
-                  className="w-full text-xs bg-white/70 border border-gold/40 rounded-full px-4 py-2.5 focus:outline-none focus:ring-1 focus:ring-gold focus:border-gold placeholder:text-charcoal/40" 
-                  placeholder="Enter your email for new arrivals & updates" 
+                  className="w-full min-w-0 text-xs bg-white/70 border border-gold/40 rounded-full px-4 py-2.5 focus:outline-none focus:ring-1 focus:ring-gold focus:border-gold placeholder:text-charcoal/40" 
+                  placeholder="Your email for updates" 
                   type="email"
                   required
                   value={newsletterEmail}
@@ -1204,11 +1145,12 @@ export default function App() {
             {/* Col 3: Collection */}
             <div>
               <h5 className="text-xs tracking-[0.16em] uppercase font-semibold text-charcoal mb-4 flex items-center gap-1.5">
-                <span className="text-gold text-[8px]">✦</span>
                 <span>Shop By Category</span>
               </h5>
               <ul className="space-y-2.5 text-xs text-charcoal/70">
                 <li><button onClick={() => navigateTo('new-arrivals')} className="hover:text-burgundy transition-colors text-left cursor-pointer">New Arrivals</button></li>
+                <li><button onClick={() => navigateTo('collections')} className="hover:text-burgundy transition-colors text-left cursor-pointer">Shop by Collection</button></li>
+                <li><button onClick={() => navigateTo('ekaah')} className="hover:text-burgundy transition-colors text-left cursor-pointer">Ekaah &ndash; Uniquely You</button></li>
                 <li><button onClick={() => navigateTo('sarees')} className="hover:text-burgundy transition-colors text-left cursor-pointer">All Sarees</button></li>
                 <li><button onClick={() => { navigateTo('blouses'); setBlouseTypeFilter('ready-made'); }} className="hover:text-burgundy transition-colors text-left cursor-pointer">Blouses (Ready-Made)</button></li>
                 <li><button onClick={() => { navigateTo('blouses'); setBlouseTypeFilter('unstitched'); }} className="hover:text-burgundy transition-colors text-left cursor-pointer">Blouses (Cloth Piece)</button></li>
@@ -1219,7 +1161,6 @@ export default function App() {
             {/* Col 4: Provenance */}
             <div>
               <h5 className="text-xs tracking-[0.16em] uppercase font-semibold text-charcoal mb-4 flex items-center gap-1.5">
-                <span className="text-gold text-[8px]">✦</span>
                 <span>About Our Craft</span>
               </h5>
               <ul className="space-y-2.5 text-xs text-charcoal/70">
@@ -1233,7 +1174,6 @@ export default function App() {
             {/* Col 5: Client Concierge */}
             <div>
               <h5 className="text-xs tracking-[0.16em] uppercase font-semibold text-charcoal mb-4 flex items-center gap-1.5">
-                <span className="text-gold text-[8px]">✦</span>
                 <span>Concierge &amp; Services</span>
               </h5>
               <ul className="space-y-2.5 text-xs text-charcoal/70">
@@ -1250,7 +1190,7 @@ export default function App() {
           {/* Copyright & Bottom Bar */}
           <div className="pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-charcoal/50 gap-4">
             <p>© 2026 EKAM Handloom Heritage Pvt. Ltd. All rights reserved.</p>
-            <div className="flex items-center space-x-6">
+            <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-center">
               <span className="hover:underline cursor-pointer" onClick={() => triggerToast('Protected by Handloom Heritage Craft Privacy Protocol')}>Privacy Policy</span>
               <span className="hover:underline cursor-pointer" onClick={() => triggerToast('Authentic Weave Warranty: Guaranteed 100% natural Mulberry silk')}>Terms of Craft</span>
               <span className="hover:underline cursor-pointer" onClick={() => triggerToast('Geographical Indication Registry: Government of India #VNS-2026')}>GI Certificate #VNS-2026</span>
@@ -1260,218 +1200,6 @@ export default function App() {
       </footer>
       {/* END: SiteFooter */}
 
-      {/* QUICK VIEW / EXAMINE WEAVE MODAL */}
-      {quickViewProduct && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 sm:p-6 animate-fade-in">
-          <div className="bg-[#FAF7F2] rounded-3xl max-w-3xl w-full border border-gold/40 shadow-[0_20px_50px_rgba(197,155,75,0.25)] overflow-hidden relative max-h-[90vh] flex flex-col md:flex-row">
-            <button 
-              onClick={() => setQuickViewProduct(null)}
-              className="absolute top-4 right-4 z-20 w-8 h-8 rounded-full bg-white/80 backdrop-blur-sm flex items-center justify-center text-charcoal hover:text-burgundy transition-colors border border-gold/20 cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-            
-                       {/* Modal Left: image gallery */}
-            <div className="md:w-1/2 flex flex-col bg-[#EFE9E0]">
-              {(() => {
-                const gallery = quickViewProduct.images;
-                const activeIdx = Math.min(quickViewImageIdx, Math.max(gallery.length - 1, 0));
-                const active = gallery[activeIdx];
-                const go = (delta: number) => setQuickViewImageIdx((activeIdx + delta + gallery.length) % gallery.length);
-                return (
-                  <>
-                    <div className="relative flex-1 min-h-[320px] md:min-h-[420px] overflow-hidden">
-                      {active ? (
-                        <img
-                          key={active.id}
-                          src={active.url}
-                          alt={`${quickViewProduct.alt || quickViewProduct.name}${gallery.length > 1 ? ` (${activeIdx + 1} of ${gallery.length})` : ''}`}
-                          className="absolute inset-0 w-full h-full object-cover animate-fade-in"
-                        />
-                      ) : (
-                        <div className="absolute inset-0 flex flex-col items-center justify-center p-8 text-center bg-gradient-to-b from-[#FAF7F2] to-[#ECE4D8]">
-                          <div className="w-16 h-16 rounded-full bg-gold/15 border border-gold/40 flex items-center justify-center text-gold-dark mb-3">
-                            <Sparkles className="w-7 h-7 text-gold" />
-                          </div>
-                          <h4 className="font-serif text-lg text-charcoal font-medium">{quickViewProduct.name}</h4>
-                          <span className="text-[10px] uppercase tracking-widest text-charcoal/40 mt-1">Photo coming soon</span>
-                        </div>
-                      )}
-
-                      {gallery.length > 1 && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => go(-1)}
-                            aria-label="Previous photo"
-                            className="absolute left-3 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-white/85 backdrop-blur-sm border border-gold/30 flex items-center justify-center text-burgundy hover:bg-white transition-colors cursor-pointer"
-                          >
-                            <ChevronLeft className="w-4 h-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => go(1)}
-                            aria-label="Next photo"
-                            className="absolute right-3 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-white/85 backdrop-blur-sm border border-gold/30 flex items-center justify-center text-burgundy hover:bg-white transition-colors cursor-pointer"
-                          >
-                            <ChevronRight className="w-4 h-4" />
-                          </button>
-                          <span className="absolute top-4 left-4 z-10 rounded-full bg-black/45 backdrop-blur-sm px-2.5 py-1 text-[10px] tracking-widest text-white">
-                            {activeIdx + 1} / {gallery.length}
-                          </span>
-                        </>
-                      )}
-
-                      <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between">
-                        {quickViewProduct.isBestseller ? (
-                          <span className="bg-amber-600 text-white text-[10px] tracking-widest uppercase px-3 py-1 rounded-full border border-amber-400 font-semibold shadow-xs">
-                            ★ Bestseller
-                          </span>
-                        ) : (
-                          <span className="bg-black/50 backdrop-blur-sm text-gold-light text-[10px] tracking-widest uppercase px-3 py-1 rounded-full border border-gold/30">
-                            {quickViewProduct.subCategory || quickViewProduct.fabric || 'Pure Silk'}
-                          </span>
-                        )}
-                        <span className="bg-burgundy text-[#FAF4ED] text-[9px] tracking-widest uppercase px-3 py-1 rounded-full border border-gold/40">
-                          Certified Pure Silk
-                        </span>
-                      </div>
-                    </div>
-
-                    {gallery.length > 1 && (
-                      <div className="flex gap-2 overflow-x-auto p-3 border-t border-gold/20 bg-[#F4EEE5]" role="tablist" aria-label="Product photos">
-                        {gallery.map((img, i) => (
-                          <button
-                            key={img.id}
-                            type="button"
-                            role="tab"
-                            aria-selected={i === activeIdx}
-                            aria-label={`Show photo ${i + 1}`}
-                            onClick={() => setQuickViewImageIdx(i)}
-                            className={`relative h-16 w-12 shrink-0 overflow-hidden rounded-md border-2 transition-all cursor-pointer ${
-                              i === activeIdx ? 'border-gold shadow-sm' : 'border-transparent opacity-65 hover:opacity-100'
-                            }`}
-                          >
-                            <img src={img.thumbUrl || img.url} alt="" loading="lazy" className="h-full w-full object-cover" />
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </>
-                );
-              })()}
-            </div>
-
- {/* Modal Right Info */}
-            <div className="md:w-1/2 p-6 sm:p-8 flex flex-col justify-between overflow-y-auto">
-              <div>
-                <div className="flex items-center gap-1.5 mb-1">
-                  <span className="text-gold text-[8px]">✦</span>
-                  <span className="text-[9px] tracking-[0.28em] uppercase text-gold-dark font-sans font-semibold block">
-                    AUTHENTIC BANARASI SILK
-                  </span>
-                </div>
-                <h3 className="font-serif text-3xl text-charcoal font-normal mb-2">
-                  {quickViewProduct.name}
-                </h3>
-                <div className="flex items-baseline gap-3 mb-4">
-                  <span className="font-serif text-2xl font-medium gold-metallic-text">
-                    {quickViewProduct.priceFormatted}
-                  </span>
-                  <span className="text-[11px] text-charcoal/50 font-sans tracking-wide">
-                    Inclusive of all taxes
-                  </span>
-                </div>
-
-                <p className="text-xs text-charcoal/70 leading-relaxed font-light mb-6">
-                  {quickViewProduct.description}
-                </p>
-
-                {/* Specs */}
-                <div className="space-y-2 border-y border-gold/30 py-4 mb-6 text-xs text-charcoal/80">
-                  {quickViewProduct.subCategory && (
-                    <div className="flex justify-between">
-                      <span className="text-charcoal/50">Sub-Category</span>
-                      <span className="font-medium text-burgundy">{quickViewProduct.subCategory}</span>
-                    </div>
-                  )}
-                  <div className="flex justify-between">
-                    <span className="text-charcoal/50">Fabric</span>
-                    <span className="font-medium">{quickViewProduct.fabric || '100% Pure Mulberry Silk'}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-charcoal/50">Origin</span>
-                    <span className="font-medium">Varanasi, India</span>
-                  </div>
-                </div>
-
-                {/* Shade Selection */}
-                {quickViewProduct.shades.length > 0 && (
-                <div className="mb-6">
-                  <span className="text-[10px] uppercase tracking-[0.18em] text-charcoal/70 font-medium block mb-2">
-                    Select Color:
-                  </span>
-                  <div className="flex flex-wrap items-center gap-2">
-                    {quickViewProduct.shades.map((hex, idx) => {
-                      const isCurrent = (selectedShades[quickViewProduct.id] || 0) === idx;
-                      return (
-                        <button
-                          key={`${idx}-${hex}`}
-                          onClick={() => setSelectedShades(prev => ({ ...prev, [quickViewProduct.id]: idx }))}
-                          className={`flex items-center gap-2 px-3 py-1.5 rounded-full border text-[11px] font-sans transition-all cursor-pointer ${isCurrent ? 'border-gold bg-white shadow-xs font-medium text-burgundy' : 'border-gold/30 bg-transparent text-charcoal/70 hover:border-gold'}`}
-                        >
-                          <span className="w-3 h-3 rounded-full border border-black/10" style={{ backgroundColor: hex }} />
-                          <span>{quickViewProduct.shadeLabels[idx]}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-                )}
-              </div>
-
-              {/* Action Buttons */}
-              <div className="pt-4">
-                {quickViewProduct.inStock === false ? (
-                  <div className="flex flex-col gap-2.5">
-                    <div className="flex items-center gap-2 p-3 bg-amber-50/90 rounded-xl border border-amber-300 text-amber-900 text-xs">
-                      <Clock className="w-4 h-4 text-amber-700 flex-shrink-0" />
-                      <div>
-                        <p className="font-semibold text-amber-950">Currently Out of Stock</p>
-                        <p className="text-[11px] text-amber-800">
-                          {quickViewProduct.availabilityNote || 'Will be available soon'}
-                        </p>
-                      </div>
-                    </div>
-                    <button
-                      onClick={() => {
-                        triggerToast(`Waitlist confirmed! We will notify you when ${quickViewProduct.name} is back in stock.`);
-                        setQuickViewProduct(null);
-                      }}
-                      className="w-full py-3.5 bg-burgundy hover:bg-[#581720] text-[#FAF6F0] rounded-full text-xs font-medium tracking-[0.2em] uppercase transition-all shadow-[0_4px_20px_rgba(197,155,75,0.3)] border border-gold/50 flex items-center justify-center gap-2 cursor-pointer"
-                    >
-                      <Sparkles className="w-4 h-4 text-gold-light" />
-                      <span>Notify When Available</span>
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    onClick={() => {
-                      addToCart(quickViewProduct, selectedShades[quickViewProduct.id] || 0);
-                      setQuickViewProduct(null);
-                    }}
-                    className="w-full py-3.5 bg-burgundy hover:bg-[#581720] text-[#FAF6F0] rounded-full text-xs font-medium tracking-[0.2em] uppercase transition-all shadow-[0_4px_20px_rgba(197,155,75,0.3)] hover:shadow-[0_6px_25px_rgba(197,155,75,0.45)] border border-gold/50 flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    <ShoppingBag className="w-4 h-4 text-gold-light" />
-                    <span>Add to Bag</span>
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* TROUSSEAU SLIDE-OVER DRAWER */}
       {isCartOpen && (
         <div className="fixed inset-0 z-50 flex justify-end">
@@ -1479,12 +1207,11 @@ export default function App() {
             className="fixed inset-0 bg-black/50 backdrop-blur-xs transition-opacity"
             onClick={() => setIsCartOpen(false)}
           />
-          <div className="relative w-full max-w-md bg-[#FAF7F2] h-full shadow-2xl border-l border-gold/40 flex flex-col z-10 animate-slide-left">
+          <div className="relative w-full max-w-md bg-[#FAF7F2] h-[100dvh] shadow-2xl border-l border-gold/40 flex flex-col z-10 animate-slide-left">
             {/* Drawer Header with Gold Accent */}
-            <div className="p-6 border-b border-gold/30 flex items-center justify-between">
+            <div className="p-4 sm:p-6 border-b border-gold/30 flex items-center justify-between">
               <div>
                 <div className="flex items-center gap-1.5 mb-0.5">
-                  <span className="text-gold text-[8px]">✦</span>
                   <span className="text-[9px] uppercase tracking-[0.3em] text-gold-dark font-sans font-semibold">
                     YOUR SELECTION
                   </span>
@@ -1493,14 +1220,14 @@ export default function App() {
               </div>
               <button 
                 onClick={() => setIsCartOpen(false)}
-                className="w-8 h-8 rounded-full bg-white/70 hover:bg-white flex items-center justify-center text-charcoal transition-colors border border-gold/20 cursor-pointer"
+                className="w-10 h-10 sm:w-8 sm:h-8 rounded-full bg-white/70 hover:bg-white flex items-center justify-center text-charcoal transition-colors border border-gold/20 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {/* Drawer Items */}
-            <div className="flex-1 overflow-y-auto p-6 space-y-6">
+            <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-6">
               {cart.length === 0 ? (
                 <div className="text-center py-16">
                   <div className="w-16 h-16 rounded-full bg-gold/10 border border-gold/30 flex items-center justify-center mx-auto mb-4">
@@ -1522,13 +1249,13 @@ export default function App() {
                 <>
                   <div className="space-y-4">
                     {cart.map((item, idx) => (
-                      <div key={`${item.product.id}-${item.selectedShade}`} className="flex gap-4 p-3 bg-white/70 rounded-xl border border-gold/30 shadow-2xs">
+                      <div key={`${item.product.id}-${item.selectedShade}`} className="flex gap-3 sm:gap-4 p-3 bg-white/70 rounded-xl border border-gold/30 shadow-2xs">
                         {item.product.imageThumb ? (
                           <img
                             src={item.product.imageThumb}
                             alt={item.product.alt || item.product.name}
                             loading="lazy"
-                            className="w-20 h-24 object-cover rounded-lg flex-shrink-0 border border-gold/20"
+                            className="w-20 h-24 object-cover object-top rounded-lg flex-shrink-0 border border-gold/20"
                           />
                         ) : (
                           <div className="w-20 h-24 rounded-lg flex-shrink-0 border border-gold/20 bg-[#ECE4D8] flex items-center justify-center">
@@ -1537,7 +1264,7 @@ export default function App() {
                         )}
                         <div className="flex-1 flex flex-col justify-between">
                           <div>
-                            <div className="flex justify-between items-start">
+                            <div className="flex justify-between items-start gap-2">
                               <h4 className="font-serif text-lg text-charcoal font-normal leading-tight">{item.product.name}</h4>
                               <span className="font-serif text-sm font-medium text-charcoal">₹{(item.product.price * item.quantity).toLocaleString('en-IN')}</span>
                             </div>
@@ -1556,21 +1283,21 @@ export default function App() {
                             <div className="flex items-center border border-gold/30 rounded-full bg-white text-xs">
                               <button 
                                 onClick={() => updateQuantity(idx, -1)}
-                                className="px-2.5 py-0.5 hover:text-burgundy cursor-pointer"
+                                className="px-3.5 py-2 sm:px-2.5 sm:py-0.5 hover:text-burgundy cursor-pointer"
                               >
                                 -
                               </button>
                               <span className="px-2 text-[11px] font-medium">{item.quantity}</span>
                               <button 
                                 onClick={() => updateQuantity(idx, 1)}
-                                className="px-2.5 py-0.5 hover:text-burgundy cursor-pointer"
+                                className="px-3.5 py-2 sm:px-2.5 sm:py-0.5 hover:text-burgundy cursor-pointer"
                               >
                                 +
                               </button>
                             </div>
                             <button 
                               onClick={() => setCart(prev => prev.filter((_, i) => i !== idx))}
-                              className="text-[10px] text-charcoal/50 hover:text-burgundy underline uppercase tracking-wider cursor-pointer"
+                              className="text-[10px] text-charcoal/50 hover:text-burgundy underline uppercase tracking-wider cursor-pointer py-2 pl-2"
                             >
                               Remove
                             </button>
@@ -1658,7 +1385,7 @@ export default function App() {
 
             {/* Drawer Footer / Checkout */}
             {cart.length > 0 && (
-              <div className="p-6 border-t border-gold/30 bg-white/90 space-y-3">
+              <div className="p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-gold/30 bg-white/90 space-y-3">
                 <div className="space-y-1.5 text-xs text-charcoal/70">
                   <div className="flex justify-between">
                     <span>Saree Subtotal</span>
@@ -1703,20 +1430,19 @@ export default function App() {
       {/* PRIVATE SALON MODAL */}
       {isSalonModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 sm:p-6 animate-fade-in">
-          <div className="bg-[#FAF7F2] rounded-3xl max-w-lg w-full border border-gold/40 shadow-[0_20px_50px_rgba(197,155,75,0.25)] p-8 relative">
+          <div className="bg-[#FAF7F2] rounded-3xl max-w-lg w-full border border-gold/40 shadow-[0_20px_50px_rgba(197,155,75,0.25)] p-6 sm:p-8 relative max-h-[92dvh] overflow-y-auto overscroll-contain">
             <button 
               onClick={() => setIsSalonModalOpen(false)}
-              className="absolute top-6 right-6 w-8 h-8 rounded-full bg-white/80 border border-gold/20 flex items-center justify-center text-charcoal hover:text-burgundy transition-colors cursor-pointer"
+              className="absolute top-4 right-4 sm:top-6 sm:right-6 w-10 h-10 sm:w-8 sm:h-8 rounded-full bg-white/80 border border-gold/20 flex items-center justify-center text-charcoal hover:text-burgundy transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
             <div className="flex items-center gap-1.5 mb-1">
-              <span className="text-gold text-[8px]">✦</span>
               <span className="text-[9px] tracking-[0.28em] uppercase text-gold-dark font-sans font-semibold block">
                 PERSONAL STYLING
               </span>
             </div>
-            <h3 className="font-serif text-3xl text-charcoal font-normal mb-3">
+            <h3 className="font-serif text-2xl sm:text-3xl pr-10 text-charcoal font-normal mb-3">
               Book a Free Consultation
             </h3>
             <p className="text-xs text-charcoal/70 leading-relaxed font-light mb-6">
@@ -1772,20 +1498,19 @@ export default function App() {
       {/* WRITE A REVIEW MODAL */}
       {isReviewModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 sm:p-6 animate-fade-in">
-          <div className="bg-[#FAF7F2] rounded-3xl max-w-lg w-full border border-gold/40 shadow-[0_20px_50px_rgba(197,155,75,0.25)] p-6 sm:p-8 relative max-h-[90vh] overflow-y-auto">
+          <div className="bg-[#FAF7F2] rounded-3xl max-w-lg w-full border border-gold/40 shadow-[0_20px_50px_rgba(197,155,75,0.25)] p-6 sm:p-8 relative max-h-[92dvh] overflow-y-auto overscroll-contain">
             <button 
               onClick={() => setIsReviewModalOpen(false)}
-              className="absolute top-6 right-6 w-8 h-8 rounded-full bg-white/80 border border-gold/20 flex items-center justify-center text-charcoal hover:text-burgundy transition-colors cursor-pointer"
+              className="absolute top-4 right-4 sm:top-6 sm:right-6 w-10 h-10 sm:w-8 sm:h-8 rounded-full bg-white/80 border border-gold/20 flex items-center justify-center text-charcoal hover:text-burgundy transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
             <div className="flex items-center gap-1.5 mb-1">
-              <span className="text-gold text-[8px]">✦</span>
               <span className="text-[9px] tracking-[0.28em] uppercase text-gold-dark font-sans font-semibold block">
                 CUSTOMER REVIEWS
               </span>
             </div>
-            <h3 className="font-serif text-2xl sm:text-3xl text-charcoal font-normal mb-2">
+            <h3 className="font-serif text-2xl sm:text-3xl pr-10 text-charcoal font-normal mb-2">
               Share Your Review
             </h3>
             <p className="text-xs text-charcoal/70 leading-relaxed font-light mb-6">

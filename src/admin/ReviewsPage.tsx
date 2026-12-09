@@ -136,7 +136,7 @@ export function ReviewsPage({ ctx: _ctx }: { ctx: AdminContext }) {
       />
       <Card>
         <div className="flex flex-wrap items-center gap-2 border-b border-stone-200 p-3">
-          <div className="inline-flex rounded-md border border-stone-300 p-0.5 text-sm" role="tablist">
+          <div className="inline-flex max-w-full overflow-x-auto scrollbar-none rounded-md border border-stone-300 p-0.5 text-sm" role="tablist">
             {(['pending', 'approved', 'hidden', 'all'] as const).map((s) => (
               <button
                 key={s}
@@ -144,21 +144,21 @@ export function ReviewsPage({ ctx: _ctx }: { ctx: AdminContext }) {
                 role="tab"
                 aria-selected={status === s}
                 onClick={() => setStatus(s)}
-                className={`rounded px-3 py-1 cursor-pointer ${status === s ? 'bg-stone-900 text-white' : 'text-stone-600 hover:text-stone-900'}`}
+                className={`rounded px-3 py-1.5 sm:py-1 cursor-pointer ${status === s ? 'bg-stone-900 text-white' : 'text-stone-600 hover:text-stone-900'}`}
               >
                 {s === 'all' ? 'All' : STATUS_LABEL[s]}
               </button>
             ))}
           </div>
-          <div className="relative min-w-[200px] flex-1">
+          <div className="relative min-w-0 basis-full sm:basis-[200px] flex-1">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" aria-hidden />
             <Input aria-label="Search reviews" placeholder="Search name, text, product, location" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-8" />
           </div>
-          <Select aria-label="Rating" value={String(rating)} onChange={(e) => setRating(e.target.value === 'all' ? 'all' : Number(e.target.value))} className="w-auto">
+          <Select aria-label="Rating" value={String(rating)} onChange={(e) => setRating(e.target.value === 'all' ? 'all' : Number(e.target.value))} className="w-[calc(50%-0.25rem)] sm:w-auto">
             <option value="all">Any rating</option>
             {[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n} star{n > 1 ? 's' : ''}</option>)}
           </Select>
-          <Select aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value as ReviewSort)} className="w-auto">
+          <Select aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value as ReviewSort)} className="w-[calc(50%-0.25rem)] sm:w-auto">
             <option value="created_desc">Newest first</option>
             <option value="created_asc">Oldest first</option>
             <option value="rating_desc">Highest rating</option>
@@ -196,7 +196,7 @@ export function ReviewsPage({ ctx: _ctx }: { ctx: AdminContext }) {
             </div>
             <ul className="divide-y divide-stone-100">
               {rows.map((r) => (
-                <li key={r.id} className={`flex gap-3 px-3 py-3 ${selected.has(r.id) ? 'bg-stone-50' : ''}`}>
+                <li key={r.id} className={`flex flex-wrap sm:flex-nowrap gap-3 px-3 py-3 ${selected.has(r.id) ? 'bg-stone-50' : ''}`}>
                   <input
                     type="checkbox"
                     aria-label={`Select review by ${r.name}`}
@@ -223,7 +223,7 @@ export function ReviewsPage({ ctx: _ctx }: { ctx: AdminContext }) {
                     {r.curatorReply && <p className="mt-1.5 border-l-2 border-stone-200 pl-2 text-stone-500">Reply: {r.curatorReply}</p>}
                     <p className="mt-1 text-xs text-stone-500">{[r.product, formatDate(r.createdAt)].filter(Boolean).join(' · ')}</p>
                   </div>
-                  <div className="flex shrink-0 items-start gap-1">
+                  <div className="flex w-full shrink-0 items-start gap-1 pl-7 sm:w-auto sm:pl-0">
                     {r.status !== 'approved' && <Button size="sm" disabled={busy} onClick={() => changeStatus([r.id], 'approved')}>Publish</Button>}
                     {r.status === 'approved' && <Button size="sm" disabled={busy} onClick={() => changeStatus([r.id], 'hidden')}>Hide</Button>}
                     <Button size="sm" variant="ghost" onClick={() => setEditing(r)} aria-label={`Edit review by ${r.name}`} icon={<Pencil className="w-3.5 h-3.5" />} />

@@ -28,7 +28,7 @@ export function Button({
   loading?: boolean;
   icon?: React.ReactNode;
 }) {
-  const sz = size === 'sm' ? 'h-8 px-2.5 text-xs gap-1.5' : 'h-9 px-3.5 text-sm gap-2';
+  const sz = size === 'sm' ? 'h-9 sm:h-8 px-3 sm:px-2.5 text-xs gap-1.5' : 'h-10 sm:h-9 px-3.5 text-sm gap-2';
   return (
     <button
       type="button"
@@ -249,16 +249,16 @@ export function Modal({
 
   const width = size === 'sm' ? 'max-w-md' : size === 'lg' ? 'max-w-3xl' : 'max-w-xl';
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/40 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className={`w-full ${width} max-h-[92vh] flex flex-col rounded-lg bg-white shadow-xl outline-none`}>
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-stone-900/40 p-0 sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className={`w-full ${width} max-h-[94dvh] sm:max-h-[92dvh] flex flex-col rounded-t-xl sm:rounded-lg bg-white shadow-xl outline-none`}>
         <div className="flex items-center justify-between border-b border-stone-200 px-5 py-3.5">
           <h2 className="text-base font-semibold text-stone-900">{title}</h2>
-          <button type="button" onClick={onClose} aria-label="Close" className="rounded p-1 text-stone-500 hover:bg-stone-100 cursor-pointer">
+          <button type="button" onClick={onClose} aria-label="Close" className="rounded p-2 -mr-1 sm:p-1 sm:mr-0 text-stone-500 hover:bg-stone-100 cursor-pointer">
             <X className="w-4 h-4" />
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
-        {footer && <div className="flex items-center justify-end gap-2 border-t border-stone-200 px-5 py-3">{footer}</div>}
+        <div className="flex-1 overflow-y-auto overscroll-contain px-4 sm:px-5 py-4">{children}</div>
+        {footer && <div className="flex items-center justify-end gap-2 border-t border-stone-200 px-4 sm:px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">{footer}</div>}
       </div>
     </div>
   );
@@ -328,7 +328,7 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
           </div>
         </Modal>
       )}
-      <div className="fixed bottom-4 right-4 z-[60] flex flex-col gap-2" aria-live="polite">
+      <div className="fixed top-[max(1rem,env(safe-area-inset-top))] left-4 right-4 sm:left-auto z-[60] flex flex-col items-stretch sm:items-end gap-2" aria-live="polite">
         {toasts.map((t) => (
           <div
             key={t.id}

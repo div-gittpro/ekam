@@ -65,8 +65,8 @@ export function AdminsPage({ ctx }: { ctx: AdminContext }) {
                   <th className="px-4 py-2.5">Administrator</th>
                   <th className="px-4 py-2.5">Role</th>
                   <th className="px-4 py-2.5">Status</th>
-                  <th className="px-4 py-2.5">Last sign-in</th>
-                  <th className="px-4 py-2.5">Added</th>
+                  <th className="hidden md:table-cell px-4 py-2.5">Last sign-in</th>
+                  <th className="hidden lg:table-cell px-4 py-2.5">Added</th>
                   <th className="px-4 py-2.5 text-right"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
@@ -92,8 +92,8 @@ export function AdminsPage({ ctx }: { ctx: AdminContext }) {
                         </Select>
                       </td>
                       <td className="px-4 py-2.5">{a.isActive ? <Badge tone="green">Active</Badge> : <Badge>Inactive</Badge>}</td>
-                      <td className="px-4 py-2.5 text-stone-600">{a.lastSignInAt ? formatRelative(a.lastSignInAt) : 'Never'}</td>
-                      <td className="px-4 py-2.5 text-stone-600">{formatDate(a.createdAt)}</td>
+                      <td className="hidden md:table-cell px-4 py-2.5 text-stone-600">{a.lastSignInAt ? formatRelative(a.lastSignInAt) : 'Never'}</td>
+                      <td className="hidden lg:table-cell px-4 py-2.5 text-stone-600">{formatDate(a.createdAt)}</td>
                       <td className="px-4 py-2.5 text-right">
                         {!self && (
                           <Button size="sm" variant={a.isActive ? 'danger' : 'secondary'} loading={busyId === a.userId} onClick={() => apply(a, a.role, !a.isActive)}>

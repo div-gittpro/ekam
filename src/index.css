@@ -178,3 +178,74 @@ body {
   .reviews-marquee-viewport { overflow-x: auto; }
   .reviews-marquee-track { animation: none; }
 }
+
+/* ------------------------------------------------------------------ */
+/* Responsive foundations                                              */
+/* ------------------------------------------------------------------ */
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Nothing (marquees, blurred glows) may create sideways scrolling on phones. */
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+img,
+video {
+  max-width: 100%;
+}
+
+.scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+/* iOS Safari zooms the page when a focused field has text smaller than 16px. */
+@media (max-width: 767px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='color']):not([type='file']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* Touch screens have no hover: keep tap targets comfortable and skip sticky hover zoom. */
+@media (hover: none) {
+  .group:hover img {
+    transform: none;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Ekaah page: slow, quiet entrance                                    */
+/* ------------------------------------------------------------------ */
+@keyframes ekaah-rise {
+  from { opacity: 0; transform: translate3d(0, 18px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes ekaah-line {
+  from { transform: scaleX(0); opacity: 0; }
+  to   { transform: scaleX(1); opacity: 1; }
+}
+.ekaah-rise {
+  opacity: 0;
+  animation: ekaah-rise 1.2s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+  animation-delay: var(--d, 0s);
+}
+.ekaah-line {
+  transform-origin: center;
+  animation: ekaah-line 1.6s ease-out 0.7s both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ekaah-rise { animation: none; opacity: 1; }
+  .ekaah-line { animation: none; }
+}

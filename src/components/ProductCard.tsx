@@ -97,7 +97,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/35 to-transparent" />
 
         {product.images.length > 1 && (
-          <span className="pointer-events-none absolute bottom-3 right-3 flex items-center gap-1 rounded-full bg-black/45 px-2 py-1 text-[10px] font-medium tracking-wider text-white backdrop-blur-sm">
+          <span className="pointer-events-none absolute bottom-2 right-2 sm:bottom-3 sm:right-3 flex items-center gap-1 rounded-full bg-black/45 px-2 py-1 text-[10px] font-medium tracking-wider text-white backdrop-blur-sm">
             <Images className="h-3 w-3" />
             {product.images.length}
           </span>
@@ -112,7 +112,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           }}
           aria-label={isFavorite ? 'Remove from wishlist' : 'Add to wishlist'}
           aria-pressed={isFavorite}
-          className="absolute right-3 top-3 z-10 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white/90 text-charcoal/70 shadow-sm backdrop-blur-sm transition hover:scale-105 hover:text-burgundy focus:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+          className="absolute right-2 top-2 sm:right-3 sm:top-3 z-10 flex h-8 w-8 sm:h-9 sm:w-9 cursor-pointer items-center justify-center rounded-full bg-white/90 text-charcoal/70 shadow-sm backdrop-blur-sm transition hover:scale-105 hover:text-burgundy focus:outline-none focus-visible:ring-2 focus-visible:ring-gold"
         >
           <Heart className={`h-4 w-4 transition-colors ${isFavorite ? 'fill-burgundy text-burgundy' : ''}`} strokeWidth={1.6} />
         </button>
@@ -120,7 +120,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         {/* Badge pill, bottom-left over the image */}
         {(badge || isOutOfStock) && (
           <span
-            className={`absolute bottom-3 left-3 rounded-full px-3.5 py-1.5 text-[9.5px] font-semibold uppercase tracking-[0.18em] shadow-md ${
+            className={`absolute bottom-2 left-2 sm:bottom-3 sm:left-3 rounded-full px-2.5 sm:px-3.5 py-1 sm:py-1.5 text-[8.5px] sm:text-[9.5px] font-semibold uppercase tracking-[0.12em] sm:tracking-[0.18em] shadow-md ${
               isOutOfStock
                 ? 'bg-charcoal/90 text-white'
                 : 'border border-gold-light/70 bg-gradient-to-b from-gold-light to-gold text-burgundy-900'
@@ -133,11 +133,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
 
       {/* Details (compact) */}
-      <div className="flex flex-1 flex-col gap-1 px-4 pb-4 pt-3">
+      <div className="flex flex-1 flex-col gap-1 px-3 pb-3 pt-2.5 sm:px-4 sm:pb-4 sm:pt-3">
         <div className="flex items-center justify-between gap-3">
-          <p className="flex min-w-0 items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-gold-dark">
-            <Sparkles className="h-3 w-3 shrink-0" strokeWidth={1.8} />
-            <span className="truncate">{categoryLabel}</span>
+          <p className="flex min-w-0 items-center gap-1.5 text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.14em] sm:tracking-[0.2em] text-gold-dark">
+              <span className="truncate">{categoryLabel}</span>
           </p>
 
           {hasShades && (
@@ -152,7 +151,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                     title={product.shadeLabels[sIdx]}
                     aria-label={`Colour: ${product.shadeLabels[sIdx] || hex}`}
                     aria-pressed={active}
-                    className={`h-3.5 w-3.5 cursor-pointer rounded-full ring-offset-2 ring-offset-white transition focus:outline-none focus-visible:ring-2 focus-visible:ring-gold ${
+                    className={`h-5 w-5 sm:h-3.5 sm:w-3.5 cursor-pointer rounded-full ring-offset-2 ring-offset-white transition focus:outline-none focus-visible:ring-2 focus-visible:ring-gold ${
                       active ? 'ring-1 ring-gold-dark' : 'ring-1 ring-charcoal/10 hover:ring-gold/60'
                     }`}
                     style={{ backgroundColor: hex }}
@@ -163,7 +162,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           )}
         </div>
 
-        <h3 className="line-clamp-1 font-serif text-[1.3rem] font-semibold capitalize leading-tight text-burgundy-900 transition-colors duration-300 group-hover:text-burgundy-600">
+        <h3 className="line-clamp-1 font-serif text-[1.05rem] sm:text-[1.3rem] font-semibold capitalize leading-tight text-burgundy-900 transition-colors duration-300 group-hover:text-burgundy-600">
           {product.name}
         </h3>
 
@@ -179,14 +178,14 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         )}
 
         {/* Price + action on one row */}
-        <div className="mt-auto flex items-center justify-between gap-3 border-t border-gold/20 pt-3">
-          <span className="font-serif text-[1.35rem] font-semibold leading-none tabular-nums text-burgundy">
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-gold/20 pt-3">
+          <span className="font-serif text-[1.1rem] sm:text-[1.35rem] font-semibold leading-none tabular-nums text-burgundy">
             {product.priceFormatted}
           </span>
           <button
             type="button"
             onClick={handlePrimaryAction}
-            className="flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-gold/50 bg-burgundy px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-oatmeal-50 transition-colors duration-300 hover:bg-burgundy-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2"
+            className="flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-gold/50 bg-burgundy px-3 sm:px-4 py-2 text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.12em] sm:tracking-[0.18em] text-oatmeal-50 transition-colors duration-300 hover:bg-burgundy-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2"
           >
             {isOutOfStock ? <Bell className="h-3 w-3 text-gold-light" /> : <ShoppingBag className="h-3 w-3 text-gold-light" />}
             {isOutOfStock ? 'Notify Me' : 'Add to Bag'}

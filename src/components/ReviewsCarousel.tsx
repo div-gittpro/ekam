@@ -11,7 +11,7 @@ const MIN_FOR_MARQUEE = 4;
 const SECONDS_PER_CARD = 7;
 
 const ReviewCard: React.FC<{ rev: CustomerReview }> = ({ rev }) => (
-  <article className="group relative mr-6 flex w-[300px] shrink-0 flex-col rounded-2xl border border-gold/30 bg-white p-6 shadow-[0_4px_20px_-6px_rgba(67,23,29,0.12)] transition-all duration-300 hover:-translate-y-1 hover:border-gold hover:shadow-[0_18px_36px_-14px_rgba(67,23,29,0.3)] sm:w-[380px]">
+  <article className="group relative mr-4 sm:mr-6 flex w-[270px] min-[400px]:w-[300px] shrink-0 flex-col rounded-2xl border border-gold/30 bg-white p-6 shadow-[0_4px_20px_-6px_rgba(67,23,29,0.12)] transition-all duration-300 hover:-translate-y-1 hover:border-gold hover:shadow-[0_18px_36px_-14px_rgba(67,23,29,0.3)] sm:w-[380px]">
     <Quote className="pointer-events-none absolute right-5 top-5 h-8 w-8 rotate-180 text-gold/20 transition-colors group-hover:text-gold/40" />
 
     {/* Author */}

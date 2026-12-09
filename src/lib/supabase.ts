@@ -12,6 +12,68 @@ const SUPABASE_KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
 export const isSupabaseConfigured =
   /^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(SUPABASE_URL) && SUPABASE_KEY.length > 20;
 
+/* ------------------------------------------------------------------ */
+/* Links from auth e-mails (password reset)                            */
+/* ------------------------------------------------------------------ */
+/*
+ * Supabase reads the tokens from the URL hash and then removes them, and it
+ * announces the PASSWORD_RECOVERY event a moment later. The admin panel is
+ * loaded lazily, so it usually starts listening after that event has already
+ * fired and would never learn that this visit came from a reset e-mail. This
+ * module therefore records the intent right away, before the client exists.
+ */
+export type AuthLinkIntent = { kind: 'recovery' } | { kind: 'verify'; tokenHash: string } | { kind: 'error'; message: string };
+
+const RECOVERY_KEY = 'ekam_recovery_pending';
+const EXPIRED_LINK_MESSAGE = 'This password reset link has expired or was already used. Request a new one.';
+
+function readAuthLinkIntent(): AuthLinkIntent | null {
+  if (typeof window === 'undefined') return null;
+  const hash = window.location.hash;
+  try {
+    // Link format that mail scanners cannot use up: ?token_hash=...&type=recovery (see README).
+    const q = new URLSearchParams(window.location.search);
+    const tokenHash = q.get('token_hash');
+    if (tokenHash && q.get('type') === 'recovery' && /^[\w-]{8,300}$/.test(tokenHash)) return { kind: 'verify', tokenHash };
+    if (/type=recovery/.test(hash) && /access_token=/.test(hash)) {
+      window.sessionStorage.setItem(RECOVERY_KEY, '1');
+      return { kind: 'recovery' };
+    }
+    if (/(^|[#&?])error(_code|_description)?=/.test(hash)) {
+      // Never echo the text from the URL; it is not trusted.
+      return { kind: 'error', message: /otp_expired|expired/i.test(hash) ? EXPIRED_LINK_MESSAGE : 'This link is not valid. Request a new one.' };
+    }
+    // Page reloaded while choosing a new password: the hash is gone but the flag remains.
+    if (window.sessionStorage.getItem(RECOVERY_KEY) === '1') return { kind: 'recovery' };
+  } catch {
+    /* storage unavailable: fall back to the hash only */
+  }
+  return null;
+}
+
+let authLinkIntent: AuthLinkIntent | null = readAuthLinkIntent();
+
+export const getAuthLinkIntent = (): AuthLinkIntent | null => authLinkIntent;
+
+/** Called once a reset link has been exchanged for a session: the new-password form must follow. */
+export function beginRecovery(): void {
+  authLinkIntent = { kind: 'recovery' };
+  try {
+    window.sessionStorage.setItem(RECOVERY_KEY, '1');
+  } catch {
+    /* ignore */
+  }
+}
+
+export function clearAuthLinkIntent(): void {
+  authLinkIntent = null;
+  try {
+    window.sessionStorage.removeItem(RECOVERY_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
 export const supabase: SupabaseClient | null = isSupabaseConfigured
   ? createClient(SUPABASE_URL, SUPABASE_KEY, {
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },

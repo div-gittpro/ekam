@@ -41,13 +41,25 @@ export async function signOut(): Promise<void> {
 
 export async function sendPasswordReset(email: string): Promise<Result<null>> {
   try {
-    const redirectTo = `${window.location.origin}${window.location.pathname}#admin`;
+    // No fragment: Supabase appends the tokens as the fragment, and a plain URL is easiest to allow-list.
+    const redirectTo = ``;
     const { error } = await requireClient().auth.resetPasswordForEmail(email.trim(), { redirectTo });
     if (error && error.status === 429) return { ok: false, error: 'Too many requests. Try again later.' };
     // Always report success so the form cannot be used to discover accounts.
     return { ok: true, data: null };
   } catch (err) {
     return fail(err, 'Could not send reset email.');
+  }
+}
+
+/** Exchanges the one-time token from a reset e-mail for a session (only when the person clicks Continue). */
+export async function verifyRecoveryLink(tokenHash: string): Promise<Result<Session>> {
+  try {
+    const { data, error } = await requireClient().auth.verifyOtp({ token_hash: tokenHash, type: 'recovery' });
+    if (error || !data.session) return { ok: false, error: 'This password reset link has expired or was already used. Request a new one.' };
+    return { ok: true, data: data.session };
+  } catch (err) {
+    return fail(err, 'Could not verify the reset link.');
   }
 }
 

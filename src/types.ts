@@ -32,6 +32,10 @@ export interface Product {
   imageRecord?: ProductImage;
   /** All images, in display order. images[0] is the primary image. */
   images: ProductImage[];
+  /** Slugs of the Craft / Mood / Season / Occasion collections this product is in (see lib/collections). */
+  collections: string[];
+  /** True while the product is hidden from the store. Undefined if the database predates drafts. */
+  isDraft?: boolean;
   alt: string;
   shades: string[];
   shadeLabels: string[];
@@ -115,7 +119,17 @@ export interface CartItem {
   quantity: number;
 }
 
-export type Page = 'home' | 'new-arrivals' | 'sarees' | 'blouses' | 'bestsellers' | 'admin';
+export type Page =
+  | 'home'
+  | 'new-arrivals'
+  | 'sarees'
+  | 'blouses'
+  | 'bestsellers'
+  | 'collections'
+  | 'collection'
+  | 'ekaah'
+  | 'product'
+  | 'admin';
 
 /** Uniform result shape for every service call. */
 export type Result<T> = { ok: true; data: T } | { ok: false; error: string; code?: string };

@@ -42,7 +42,8 @@ export interface ProductInput {
   shadeLabels: string[];
 }
 
-export function validateProduct(p: ProductInput): FieldErrors {
+/** draft: true relaxes the rules so a half-filled draft can be saved. */
+export function validateProduct(p: ProductInput, opts: { draft?: boolean } = {}): FieldErrors {
   const e: FieldErrors = {};
   const name = (p.name || '').trim();
   if (!name) e.name = 'Name is required.';
@@ -58,8 +59,9 @@ export function validateProduct(p: ProductInput): FieldErrors {
   if ((p.availabilityNote || '').length > LIMITS.availabilityNote) e.availabilityNote = 'Note is too long.';
 
   const desc = (p.description || '').trim();
-  if (!desc) e.description = 'Description is required.';
-  else if (desc.length > LIMITS.productDescription) e.description = 'Description is too long.';
+  if (!desc) {
+    if (!opts.draft) e.description = 'Description is required.';
+  } else if (desc.length > LIMITS.productDescription) e.description = 'Description is too long.';
 
   if (p.shades.length !== p.shadeLabels.length) e.shades = 'Each colour needs a label.';
   else if (p.shades.length > LIMITS.maxShades) e.shades = `At most ${LIMITS.maxShades} colours.`;

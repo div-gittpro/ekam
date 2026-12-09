@@ -24,17 +24,23 @@ VITE_SUPABASE_URL="https://<project-ref>.supabase.co"
 VITE_SUPABASE_ANON_KEY="sb_publishable_..."
 ```
 
+Optional: set `VITE_ADMIN_WHATSAPP` to the store's WhatsApp number with country code (digits only, e.g. `919820000000`). With it, the confirmation under a saree offers a "Send on WhatsApp" button that opens a ready-written message to that number. Without it the request is still saved and shown under Admin, Look requests.
+
 Only use the publishable (anon) key. Never put the secret/service-role key in a `VITE_` variable.
 
 ## 2. Migrate the database (once)
 
 1. Open `supabase/migrations/20261118000000_harden_schema_rls_storage.sql` in your editor, copy its **entire contents**, then in Supabase Dashboard → SQL Editor paste them and click **Run**. (Pasting the file path itself gives `syntax error at or near "supabase"`.)
    Then do the same with `supabase/migrations/20261118000100_reviews_legacy_columns.sql` (fixes "null value in column review_content" when saving reviews).
+ Then also run `supabase/migrations/20261118000200_collections_and_look_requests.sql` (adds the Craft / Mood / Season / Occasion collections on products and the table for the storefront's "complete your look" requests).
+ Then run `supabase/migrations/20261118000300_product_drafts.sql` (adds draft products, used by Admin, Products, **Bulk add**: drop many photos at once and each becomes a draft product that stays hidden from the store until you add the real details and publish it).
    The first file copies the existing tables into a `backup_20261118` schema, runs in a single transaction, and does not drop or delete anything.
 2. Authentication → Users → **Add user** (email + strong password, tick *Auto Confirm User*).
 3. Edit the email in `supabase/bootstrap_owner.sql`, then copy its contents into the SQL Editor and run them. That account is now the store owner.
 4. Recommended: Authentication → Sign In / Providers → turn off **Allow new users to sign up**.
 5. Authentication → URL Configuration → set **Site URL** to the deployed store URL (needed for password-reset emails).
+ Also add the address you open the site on (for example `http://localhost:3000/**` while developing, and your real domain later) under **Redirect URLs**. A reset link only returns to the site if its address is on that list; otherwise Supabase sends people to the Site URL instead.
+ Recommended, so the reset link survives e-mail link scanners: Authentication -> Emails -> **Reset password** template. Replace the default link (`{{ .ConfirmationURL }}`) with `<a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery">Reset password</a>`. The link then opens a page with a **Continue** button, and the one-time token is only used when someone presses it. Scanners that open links automatically (some mail providers do) use up the default link first, which shows as "This password reset link has expired or was already used".
 
 Until step 1 is done the storefront still shows products, but the admin panel reports that the schema is out of date.
 

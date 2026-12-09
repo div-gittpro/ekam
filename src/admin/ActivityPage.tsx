@@ -44,14 +44,14 @@ export function ActivityPage({ ctx: _ctx }: { ctx: AdminContext }) {
       <PageHeader title="Activity log" description="Every change to products, images, reviews and administrators, recorded by the database." />
       <Card>
         <div className="flex flex-wrap gap-2 border-b border-stone-200 p-3">
-          <Select aria-label="Record type" value={entity} onChange={(e) => setEntity(e.target.value)} className="w-auto">
+          <Select aria-label="Record type" value={entity} onChange={(e) => setEntity(e.target.value)} className="w-[calc(50%-0.25rem)] sm:w-auto">
             <option value="all">All records</option>
             <option value="products">Products</option>
             <option value="product_images">Product images</option>
             <option value="reviews">Reviews</option>
             <option value="admin_users">Administrators</option>
           </Select>
-          <Select aria-label="Action" value={action} onChange={(e) => setAction(e.target.value as AuditEntry['action'] | 'all')} className="w-auto">
+          <Select aria-label="Action" value={action} onChange={(e) => setAction(e.target.value as AuditEntry['action'] | 'all')} className="w-[calc(50%-0.25rem)] sm:w-auto">
             <option value="all">All actions</option>
             <option value="INSERT">Created</option>
             <option value="UPDATE">Updated</option>
@@ -70,7 +70,7 @@ export function ActivityPage({ ctx: _ctx }: { ctx: AdminContext }) {
                 <li key={r.id} className="px-3 py-2.5 text-sm">
                   <button type="button" onClick={() => setOpen(open === r.id ? null : r.id)} className="flex w-full items-start gap-2 text-left cursor-pointer" aria-expanded={open === r.id}>
                     {open === r.id ? <ChevronDown className="mt-0.5 w-4 h-4 text-stone-400" /> : <ChevronRight className="mt-0.5 w-4 h-4 text-stone-400" />}
-                    <span className="flex-1">
+                    <span className="min-w-0 flex-1 break-words">
                       <span className="text-stone-900">{describeAudit(r)}</span>
                       <span className="block text-xs text-stone-500">{actorLabel(r)} · {formatDateTime(r.occurredAt)}</span>
                     </span>

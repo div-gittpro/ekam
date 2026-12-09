@@ -11,7 +11,7 @@
 insert into public.admin_users (user_id, email, display_name, role, is_active)
 select id, email, 'Store Owner', 'owner', true
 from auth.users
-where lower(email) = lower('owner@example.com')   -- <-- change this
+where lower(email) = lower('houseofekam2026@gmail.com')   -- <-- change this
 on conflict (user_id) do update set role = 'owner', is_active = true;
 
 -- Verify (should return one row):
