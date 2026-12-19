@@ -110,7 +110,7 @@ export function ProductsPage({ ctx: _ctx }: { ctx: AdminContext }) {
   const knownProducts = new Map([...draftPool, ...(rows ?? [])].map((p) => [p.id, p]));
   const selectedDrafts = ids.map((id) => knownProducts.get(id)).filter((p): p is Product => !!p && !!p.isDraft);
 
-  /** Makes the selected drafts visible in the store, after a warning if any still cost â‚¹0. */
+  /** Makes the selected drafts visible in the store, after a warning if any still cost 0 rupees. */
   const makeLive = async () => {
     const drafts = selectedDrafts;
     if (drafts.length === 0) return toast('None of the selected products are drafts.', 'error');
@@ -121,7 +121,7 @@ export function ProductsPage({ ctx: _ctx }: { ctx: AdminContext }) {
         <>
           <p>They will appear in the store straight away.</p>
           <p className="mt-2">
-            <strong>{unpriced}</strong> of them still {unpriced === 1 ? 'has' : 'have'} a price of â‚¹0 and will show as â‚¹0. Cancel if you want to add prices first.
+            <strong>{unpriced}</strong> of them still {unpriced === 1 ? 'has' : 'have'} a price of {'\u20B9'}0 and will show as {'\u20B9'}0. Cancel if you want to add prices first.
           </p>
         </>
       ) : (

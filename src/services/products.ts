@@ -262,7 +262,13 @@ export async function createProduct(id: string, input: SaveProductInput): Promis
  * Used by bulk photo upload. Unlike normal saves it never falls back to a
  * published product: if the database cannot store drafts it reports that.
  */
-export async function createDraftProduct(id: string, name: string, category: ProductCategory, subCategory?: string): Promise<Result<Product>> {
+export async function createDraftProduct(
+  id: string,
+  name: string,
+  category: ProductCategory,
+  subCategory?: string,
+  extra: { price?: number; collections?: string[] } = {},
+): Promise<Result<Product>> {
   const cleanName = name.trim().slice(0, 200) || 'Untitled product';
   try {
     const { data, error } = await requireClient()
@@ -270,7 +276,7 @@ export async function createDraftProduct(id: string, name: string, category: Pro
       .insert({
         id,
         name: cleanName,
-        price: 0,
+        price: Number.isFinite(extra.price) && (extra.price as number) >= 0 ? Math.round((extra.price as number) * 100) / 100 : 0,
         category,
         sub_category: subCategory?.trim().slice(0, 80) || null,
         fabric: null,
@@ -285,6 +291,8 @@ export async function createDraftProduct(id: string, name: string, category: Pro
         status: 'in_stock',
         availability_note: null,
         is_draft: true,
+        // Only sent when used, so a database without the column still accepts plain drafts.
+        ...(extra.collections && extra.collections.length ? { collections: cleanCollectionSlugs(extra.collections) } : {}),
       })
       .select(PRODUCT_SELECT)
       .single();
@@ -294,6 +302,13 @@ export async function createDraftProduct(id: string, name: string, category: Pro
           ok: false,
           code: 'DRAFTS_UNSUPPORTED',
           error: 'Draft products are not set up in the database yet. Run supabase/migrations/20261118000300_product_drafts.sql in the Supabase SQL Editor, then try again.',
+        };
+      }
+      if (['PGRST204', '42703'].includes(error.code || '') && /collections/i.test(error.message || '')) {
+        return {
+          ok: false,
+          code: 'DRAFTS_UNSUPPORTED',
+          error: 'Collections are not set up in the database yet. Run supabase/migrations/20261118000200_collections_and_look_requests.sql in the Supabase SQL Editor, or untick the collections, then try again.',
         };
       }
       if (error.code === '23505') return getProduct(id);

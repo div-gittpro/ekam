@@ -2,7 +2,7 @@
 export const SAREE_SUBCATEGORIES = [
   'Ajrakh & Block print',
   'Banaras',
-  'Chanderi Rs 2500',
+  'Chanderi',
   'Chiffon',
   'Chikankari Lucknowi work',
   'Cotton',
