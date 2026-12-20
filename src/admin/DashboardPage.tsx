@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, ImageOff, MessageSquare, PackageX, Star } from 'lucide-react';
 import { loadDashboard, type DashboardData } from '../services/admin';
-import { formatRelative } from '../lib/format';
+import { formatINR, formatRelative } from '../lib/format';
 import type { AdminContext } from './AdminApp';
 import { actorLabel, describeAudit } from './auditText';
 import { Button, Card, EmptyState, ErrorBanner, PageHeader, Spinner } from './ui';
@@ -53,7 +53,18 @@ export function DashboardPage({ ctx }: { ctx: AdminContext }) {
     <>
       <PageHeader title="Dashboard" description="Live figures from the store database." actions={<Button size="sm" onClick={load}>Refresh</Button>} />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {s.orders_total !== undefined && (
+        <div className="mb-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <Kpi label="Orders" value={s.orders_total} sub={`${s.orders_30d ?? 0} in the last 30 days`} />
+          <Kpi label="Revenue" value={formatINR(Number(s.revenue_total ?? 0))} sub={`${formatINR(Number(s.revenue_30d ?? 0))} in the last 30 days`} />
+          <Kpi
+            label="Average order"
+            value={s.orders_total ? formatINR(Math.round(Number(s.revenue_total ?? 0) / s.orders_total)) : formatINR(0)}
+            sub="Revenue divided by orders"
+          />
+          <Kpi label="Cancelled orders" value={s.orders_cancelled ?? 0} sub="Not counted in orders or revenue" />
+        </div>
+      )}      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi label="Live products" value={s.products_active} sub={`${s.products_in_stock} in stock · ${s.products_out_of_stock} out of stock`} onClick={() => ctx.navigate('products')} />
         <Kpi label="Pending reviews" value={s.reviews_pending} sub={`${s.reviews_received_30d} received in the last 30 days`} onClick={() => ctx.navigate('reviews')} />
         <Kpi

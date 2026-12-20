@@ -111,6 +111,12 @@ export interface DashboardStats {
   reviews_avg_rating: number | null;
   admins_active: number;
   admins_inactive: number;
+  /** Present once supabase/migrations/20261118000500_checkout_orders.sql has run. Cancelled orders are excluded. */
+  orders_total?: number;
+  orders_30d?: number;
+  orders_cancelled?: number;
+  revenue_total?: number;
+  revenue_30d?: number;
 }
 
 export interface CartItem {
@@ -128,6 +134,8 @@ export type Page =
   | 'collections'
   | 'collection'
   | 'ekaah'
+  | 'checkout'
+  | 'returns'
   | 'product'
   | 'admin';
 

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import {
-  Activity, ArrowLeft, LayoutDashboard, LogOut, Menu, MessageSquare, Package, Settings, ShieldCheck, Shirt, Users, X,
+  Activity, ArrowLeft, Images, LayoutDashboard, LogOut, Menu, MessageSquare, Package, Settings, ShieldCheck, Shirt, Users, X,
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured, NOT_CONFIGURED_MESSAGE, getAuthLinkIntent, clearAuthLinkIntent, beginRecovery } from '../lib/supabase';
 import { getCurrentAdmin, signOut, verifyRecoveryLink } from '../services/admin';
@@ -13,12 +13,13 @@ import { DashboardPage } from './DashboardPage';
 import { ProductsPage } from './ProductsPage';
 import { ReviewsPage } from './ReviewsPage';
 import { LooksPage } from './LooksPage';
+import { HeroPage } from './HeroPage';
 import { AdminsPage } from './AdminsPage';
 import { ActivityPage } from './ActivityPage';
 import { SettingsPage } from './SettingsPage';
 
-export type AdminSection = 'dashboard' | 'products' | 'reviews' | 'looks' | 'admins' | 'activity' | 'settings';
-const SECTIONS: AdminSection[] = ['dashboard', 'products', 'reviews', 'looks', 'admins', 'activity', 'settings'];
+export type AdminSection = 'dashboard' | 'products' | 'hero' | 'reviews' | 'looks' | 'admins' | 'activity' | 'settings';
+const SECTIONS: AdminSection[] = ['dashboard', 'products', 'hero', 'reviews', 'looks', 'admins', 'activity', 'settings'];
 
 function sectionFromHash(): AdminSection {
   const part = window.location.hash.replace(/^#admin\/?/, '').split('?')[0] as AdminSection;
@@ -186,6 +187,7 @@ function CenteredShell({ children, onExit }: { children: React.ReactNode; onExit
 const NAV: { id: AdminSection; label: string; icon: React.ElementType; ownerOnly?: boolean }[] = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'products', label: 'Products', icon: Package },
+  { id: 'hero', label: 'Home banner', icon: Images },
   { id: 'reviews', label: 'Reviews', icon: MessageSquare },
   { id: 'looks', label: 'Look requests', icon: Shirt },
   { id: 'admins', label: 'Administrators', icon: Users, ownerOnly: true },
@@ -289,6 +291,7 @@ function AdminLayout({ session, admin, onExit, refreshAdmin }: { session: Sessio
         <main className="mx-auto max-w-7xl px-3 py-5 sm:px-6 sm:py-6">
           {current === 'dashboard' && <DashboardPage ctx={ctx} />}
           {current === 'products' && <ProductsPage ctx={ctx} />}
+          {current === 'hero' && <HeroPage ctx={ctx} />}
           {current === 'reviews' && <ReviewsPage ctx={ctx} />}
           {current === 'looks' && <LooksPage ctx={ctx} />}
           {current === 'admins' && isOwner && <AdminsPage ctx={ctx} />}

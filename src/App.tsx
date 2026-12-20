@@ -32,6 +32,11 @@ import { CollectionsMenu } from './components/CollectionsMenu';
 import { CollectionsIndex } from './components/CollectionsIndex';
 import { findCollection, EKAAH_SUBCATEGORY } from './lib/collections';
 import { EkaahPage } from './components/EkaahPage';
+import { CheckoutPage } from './components/CheckoutPage';
+import { ReturnsPolicy } from './components/ReturnsPolicy';
+import { FREE_SHIPPING_MIN } from './lib/checkout';
+import { HeroSlider, type HeroSlideView } from './components/HeroSlider';
+import { fetchHeroSlides } from './services/hero';
 import { SAREE_SUBCATEGORIES, BLOUSE_SUBCATEGORIES } from './lib/catalog';
 import { supabase, getAuthLinkIntent } from './lib/supabase';
 import { fetchStorefrontProducts } from './services/products';
@@ -49,6 +54,21 @@ export default function App() {
   const [reviewsList, setReviewsList] = useState<CustomerReview[]>([]);
   const [isLoadingDb, setIsLoadingDb] = useState<boolean>(true);
   const [catalogError, setCatalogError] = useState<string>('');
+
+  // Home page banner slides (managed in Admin -> Home banner).
+  const [heroSlides, setHeroSlides] = useState<HeroSlideView[]>([]);
+  const [heroLoaded, setHeroLoaded] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    fetchHeroSlides().then((rows) => {
+      if (!alive) return;
+      setHeroSlides(rows.map((s) => ({ id: s.id, src: s.imageUrl, alt: s.alt || 'EKAM handloom saree', caption: s.caption })));
+      setHeroLoaded(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const loadProducts = useCallback(async () => {
     const res = await fetchStorefrontProducts();
@@ -155,6 +175,12 @@ export default function App() {
       } else if (hash.startsWith('collection/')) {
         setCurrentCollectionSlug(decodeURIComponent(hash.slice('collection/'.length)));
         setCurrentPage('collection');
+        window.scrollTo({ top: 0 });
+      } else if (hash === 'returns') {
+        setCurrentPage('returns');
+        window.scrollTo({ top: 0 });
+      } else if (hash === 'checkout') {
+        setCurrentPage('checkout');
         window.scrollTo({ top: 0 });
       } else if (hash === 'ekaah') {
         setCurrentPage('ekaah');
@@ -321,9 +347,9 @@ export default function App() {
 
   const runningAds = [
     { prefix: "NEW ARRIVALS", highlight: "EXPLORE THE 2026 COLLECTION", action: () => navigateTo('new-arrivals') },
-    { prefix: "FREE WORLDWIDE SHIPPING", highlight: "ON PREPAID ORDERS", action: () => setIsCartOpen(true) },
+    { prefix: "FREE SHIPPING", highlight: "ON ORDERS ABOVE \u20B91,999", action: () => setIsCartOpen(true) },
     { prefix: "READY TO WEAR", highlight: "FREE FALL & PICO STITCHING", action: () => setIsCartOpen(true) },
-    { prefix: "AUTHENTIC VARANASI SILK", highlight: "100% PURE CERTIFIED SILK", action: () => triggerToast("Certified Varanasi GI #VNS-2026 & Central Silk Board Mark #SM-9941") },
+    { prefix: "100% GENUINE PRODUCTS", highlight: "HANDPICKED FROM ACROSS INDIA", action: () => navigateTo('sarees') },
     { prefix: "PERSONAL STYLING", highlight: "BOOK FREE VIDEO CONSULTATION", action: () => setIsSalonModalOpen(true) },
     { prefix: "MATCHING BLOUSES", highlight: "READY-MADE & UNSTITCHED", action: () => navigateTo('blouses') },
     { prefix: "ETHICALLY SOURCED", highlight: "FROM WEAVERS & ARTISANS ACROSS INDIA", action: () => navigateTo('sarees') },
@@ -519,6 +545,16 @@ export default function App() {
                 <span>Bestsellers</span>
                 
               </button>
+              <button
+                type="button"
+                onClick={() => setIsMenuOpen((o) => !o)}
+                aria-expanded={isMenuOpen}
+                aria-controls="collections-menu"
+                className={`shrink-0 whitespace-nowrap transition-colors duration-200 py-2 sm:py-0.5 border-b-2 flex items-center gap-1.5 cursor-pointer ${isMenuOpen || currentPage === 'collections' || currentPage === 'collection' ? 'border-gold text-burgundy font-semibold' : 'border-transparent hover:text-burgundy hover:border-gold/40'}`}
+              >
+                <span>Collections</span>
+                <ChevronDown className={`w-2.5 h-2.5 opacity-60 transition-transform ${isMenuOpen ? 'rotate-180' : ''}`} />
+              </button>
               <button 
                 onClick={() => navigateTo('new-arrivals')}
                 className={`shrink-0 whitespace-nowrap transition-colors duration-200 py-2 sm:py-0.5 border-b-2 cursor-pointer ${currentPage === 'new-arrivals' ? 'border-gold text-burgundy font-semibold' : 'border-transparent hover:text-burgundy hover:border-gold/40'}`}
@@ -538,16 +574,6 @@ export default function App() {
               >
                 <span>Blouses</span>
                 <ChevronDown className="w-2.5 h-2.5 opacity-60" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsMenuOpen((o) => !o)}
-                aria-expanded={isMenuOpen}
-                aria-controls="collections-menu"
-                className={`shrink-0 whitespace-nowrap transition-colors duration-200 py-2 sm:py-0.5 border-b-2 flex items-center gap-1.5 cursor-pointer ${isMenuOpen || currentPage === 'collections' || currentPage === 'collection' ? 'border-gold text-burgundy font-semibold' : 'border-transparent hover:text-burgundy hover:border-gold/40'}`}
-              >
-                <span>Collections</span>
-                <ChevronDown className={`w-2.5 h-2.5 opacity-60 transition-transform ${isMenuOpen ? 'rotate-180' : ''}`} />
               </button>
               <button
                 type="button"
@@ -608,7 +634,7 @@ export default function App() {
                         <p className="font-serif text-xl min-[400px]:text-2xl sm:text-3xl lg:text-4xl font-normal tracking-tight leading-none mb-1 flex items-baseline gap-1">
                           <span className="gold-metallic-text font-serif">100%</span>
                         </p>
-                        <p className="text-[9px] sm:text-[10px] text-charcoal/60 tracking-[0.16em] uppercase leading-tight font-sans">Pure Mulberry Silk</p>
+                        <p className="text-[9px] sm:text-[10px] text-charcoal/60 tracking-[0.16em] uppercase leading-tight font-sans">Genuine Products</p>
                       </div>
                       <div>
                         <p className="font-serif text-xl min-[400px]:text-2xl sm:text-3xl lg:text-4xl font-normal tracking-tight leading-none mb-1 flex items-baseline gap-1">
@@ -626,21 +652,13 @@ export default function App() {
                   </div>
 
                   {/* Right Column: Hero Visual Arch Artwork (Cols 8-12) */}
-                  <div className="lg:col-span-5 relative flex justify-center items-center" data-purpose="hero-artwork-composition">
-                    <div className="relative w-full max-w-[340px] sm:max-w-[380px] lg:max-w-[400px] h-[400px] sm:h-[450px] lg:h-[480px] arch-mask overflow-hidden shadow-[0_20px_50px_rgba(197,155,75,0.22)] bg-[#7C2224] border-4 border-[#DFC694] flex flex-col justify-end ring-2 ring-gold/40 ring-offset-4 ring-offset-oatmeal">
-                      <img 
-                        src="https://lh3.googleusercontent.com/aida-public/AB6AXuCcVwiVuSC3KpdoLyjrV3j6LkBEDAUwfjLp3mbz9v9z5vE_65iJMFk9LqxQM6mWUxwhHovh4yz_V2m0fPTh_TQqnAU-GCqMomezaXEqZk_IMA0alZDK6qRPjDdYMsNDlpc4EaBVG9a7l2X0tgGYm0hxoBeaMciVcy5vjA_6Pyb-bIuJxWeIuzDx-rHSafv17Q6sLd8jl0IUcHZIPxOM_RppRlU_wWMRdrHRewswKao" 
-                        alt="Graceful woman wearing a rich crimson red pure Banarasi silk saree" 
-                        className="absolute inset-0 w-full h-full object-cover object-top transition-transform duration-700 hover:scale-105"
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).src = '/assets/aistudio/screen_f538f881.png';
-                        }}
-                      />
-                      <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-black/60 via-black/15 to-transparent pointer-events-none"></div>
-                      <div className="absolute top-12 sm:top-10 lg:top-6 left-1/2 -translate-x-1/2 text-center text-[8px] sm:text-[8.5px] tracking-[0.32em] uppercase bg-burgundy-900/90 backdrop-blur-md px-4 py-1.5 rounded-full border border-gold/60 shadow-lg flex items-center gap-1.5 whitespace-nowrap">
-                        <span className="gold-luminous-text font-semibold">PURE SILK · BANARASI SAREE</span>
-                      </div>
-                    </div>
+                  <div className={`lg:col-span-5 relative flex justify-center items-center ${heroLoaded && heroSlides.length === 0 ? 'hidden' : ''}`} data-purpose="hero-artwork-composition">
+                    {heroSlides.length > 0 ? (
+                      <HeroSlider slides={heroSlides} />
+                    ) : !heroLoaded ? (
+                      // Empty arch while the banner photos load, so the page does not jump.
+                      <div aria-hidden="true" className="w-full max-w-[340px] sm:max-w-[380px] lg:max-w-[400px] h-[400px] sm:h-[450px] lg:h-[480px] arch-mask border-4 border-[#DFC694] ring-2 ring-gold/40 ring-offset-4 ring-offset-oatmeal bg-[#ECE4D8] animate-pulse" />
+                    ) : null}
                   </div>
                 </div>
               </div>
@@ -713,7 +731,7 @@ export default function App() {
                   <h4 className="font-serif text-2xl text-charcoal group-hover:text-burgundy transition-colors mb-2">
                     The Saree <span className="gold-metallic-text italic font-serif">Collection</span>
                   </h4>
-                  <p className="text-xs text-charcoal/70 leading-relaxed mb-4">Over 200 certified pure silk sarees across Katan, Tanchoi, and Organza.</p>
+                  <p className="text-xs text-charcoal/70 leading-relaxed mb-4">Handpicked sarees in weaves, prints and embroidery from across India.</p>
                   <span className="text-xs uppercase tracking-widest text-burgundy font-medium flex items-center gap-1.5 group-hover:translate-x-1 transition-transform">
                     Explore All Sarees <span className="text-gold">⟶</span>
                   </span>
@@ -833,12 +851,12 @@ export default function App() {
                 <div className="mt-14 p-6 rounded-2xl bg-white/70 border border-gold/30 grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
                   <div className="p-2">
                     <span className="text-gold-dark text-[10px] tracking-[0.18em] block mb-1">100%</span>
-                    <h5 className="font-serif text-sm sm:text-base text-charcoal font-medium">100% Pure Silk</h5>
-                    <p className="text-[10px] text-charcoal/60 mt-0.5">Government accredited pure Mulberry silk</p>
+                    <h5 className="font-serif text-sm sm:text-base text-charcoal font-medium">100% Genuine Products</h5>
+                    <p className="text-[10px] text-charcoal/60 mt-0.5">Every piece checked before it ships</p>
                   </div>
                   <div className="p-2 border-l border-gold/20">
                     <span className="text-gold-dark text-[10px] tracking-[0.18em] block mb-1">HANDMADE</span>
-                    <h5 className="font-serif text-sm sm:text-base text-charcoal font-medium">Made in Varanasi</h5>
+                    <h5 className="font-serif text-sm sm:text-base text-charcoal font-medium">From Across India</h5>
                     <p className="text-[10px] text-charcoal/60 mt-0.5">Authentic artisan craftsmanship</p>
                   </div>
                   <div className="p-2 border-l-0 md:border-l border-gold/20">
@@ -847,9 +865,9 @@ export default function App() {
                     <p className="text-[10px] text-charcoal/60 mt-0.5">Ready to wear right out of the box</p>
                   </div>
                   <div className="p-2 border-l border-gold/20">
-                    <span className="text-gold-dark text-[10px] tracking-[0.18em] block mb-1">WORLDWIDE</span>
-                    <h5 className="font-serif text-sm sm:text-base text-charcoal font-medium">Insured Express Shipping</h5>
-                    <p className="text-[10px] text-charcoal/60 mt-0.5">Safe delivery in luxury protective packaging</p>
+                    <span className="text-gold-dark text-[10px] tracking-[0.18em] block mb-1">SHIPPING</span>
+                    <h5 className="font-serif text-sm sm:text-base text-charcoal font-medium">Free Above {'\u20B9'}1,999</h5>
+                    <p className="text-[10px] text-charcoal/60 mt-0.5">Delivered in protective packaging</p>
                   </div>
                 </div>
               </div>
@@ -918,6 +936,32 @@ export default function App() {
             />
           );
         })()}
+        {/* -------------------- RETURNS & EXCHANGE POLICY -------------------- */}
+        {currentPage === 'returns' && <ReturnsPolicy onHome={() => navigateTo('home')} />}
+
+        {/* -------------------- CHECKOUT -------------------- */}
+        {currentPage === 'checkout' && (
+          <CheckoutPage
+            cart={cart}
+            extras={{
+              fallPico: includeFallPico,
+              underskirt: includeUnderskirt,
+              giftBox: includeGiftBox,
+              giftNote,
+              subtotal: cartSubtotal,
+              addOns: addOnsTotal,
+              total: finalTotal,
+            }}
+            onEditBag={() => setIsCartOpen(true)}
+            onContinueShopping={() => navigateTo('sarees')}
+            onHome={() => navigateTo('home')}
+            onPlaced={() => {
+              setCart([]);
+              setGiftNote('');
+            }}
+          />
+        )}
+
         {/* -------------------- EKAAH: UNIQUELY YOU -------------------- */}
         {currentPage === 'ekaah' && (
           <EkaahPage
@@ -1042,9 +1086,9 @@ export default function App() {
         <section className="bg-burgundy text-[#F4EDE2] py-16 sm:py-20 border-y border-burgundy-900 mt-12" data-purpose="loom-traceability" id="weavers">
           <div className="max-w-[1200px] mx-auto px-6 lg:px-12 text-center">
             <div className="inline-flex flex-col sm:flex-row items-center gap-2.5 sm:gap-5 justify-center text-center text-[10px] tracking-[0.3em] uppercase text-gold mb-8 border-b border-gold/20 pb-4 flex-wrap sm:[&>span+span]:border-l sm:[&>span+span]:border-gold/30 sm:[&>span+span]:pl-5">
-              <span>Silk Mark Certified 100% Pure Mulberry Silk</span>
-              <span>Geographical Indication (GI) Varanasi #VNS-2026</span>
-              <span>Zero Synthetic Rayon</span>
+              <span>100% Genuine Products</span>
+              <span>Handpicked From Across India</span>
+              <span>Easy 7-Day Returns &amp; Exchange</span>
             </div>
             <blockquote className="font-serif text-3xl sm:text-4xl md:text-5xl font-light italic leading-snug max-w-4xl mx-auto mb-6 text-[#FAF4EA]">
               “A true Banarasi is not created by machines in hours, but through conversations between <span className="gold-luminous-text font-normal not-italic">fingers and silk</span> over weeks.”
@@ -1063,7 +1107,7 @@ export default function App() {
                     Direct Artisan Craftsmanship
                   </h4>
                   <p className="text-xs text-[#E8D9C8]/75 leading-relaxed font-light">
-                    Each saree is hand-woven by experienced Varanasi artisans with certified pure silk and authentic craft marks.
+                    Each saree is sourced from experienced weavers and artisans across India and checked before it ships.
                   </p>
                 </div>
               </div>
@@ -1165,8 +1209,8 @@ export default function App() {
               </h5>
               <ul className="space-y-2.5 text-xs text-charcoal/70">
                 <li><span className="hover:text-burgundy transition-colors cursor-pointer" onClick={() => triggerToast('Every saree is handcrafted by traditional artisans in Varanasi')}>Handcrafted in Varanasi</span></li>
-                <li><span className="hover:text-burgundy transition-colors cursor-pointer" onClick={() => triggerToast('Central Silk Board of India Silk Mark #SM-9941')}>Silk Mark Certified</span></li>
-                <li><span className="hover:text-burgundy transition-colors cursor-pointer" onClick={() => triggerToast('Registered under Varanasi Geographical Indication #VNS-2026')}>GI Tag Registry</span></li>
+                <li><span className="hover:text-burgundy transition-colors cursor-pointer" onClick={() => triggerToast('Every piece is checked by our team before it ships')}>100% Genuine Products</span></li>
+                <li><span className="hover:text-burgundy transition-colors cursor-pointer" onClick={() => triggerToast('Sarees and blouses from weavers and artisans across India')}>Handpicked From Across India</span></li>
                 <li><span className="hover:text-burgundy transition-colors cursor-pointer" onClick={() => triggerToast('Direct ethical support to artisan families in Varanasi')}>Fair Artisan Support</span></li>
               </ul>
             </div>
@@ -1192,8 +1236,8 @@ export default function App() {
             <p>© 2026 EKAM Handloom Heritage Pvt. Ltd. All rights reserved.</p>
             <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-center">
               <span className="hover:underline cursor-pointer" onClick={() => triggerToast('Protected by Handloom Heritage Craft Privacy Protocol')}>Privacy Policy</span>
-              <span className="hover:underline cursor-pointer" onClick={() => triggerToast('Authentic Weave Warranty: Guaranteed 100% natural Mulberry silk')}>Terms of Craft</span>
-              <span className="hover:underline cursor-pointer" onClick={() => triggerToast('Geographical Indication Registry: Government of India #VNS-2026')}>GI Certificate #VNS-2026</span>
+              <button type="button" className="hover:underline cursor-pointer" onClick={() => navigateTo('returns')}>Returns &amp; Exchange</button>
+              <button type="button" className="hover:underline cursor-pointer" onClick={() => navigateTo('checkout')}>Shipping: free above {'\u20B9'}1,999</button>
             </div>
           </div>
         </div>
@@ -1399,19 +1443,25 @@ export default function App() {
                   )}
                   <div className="flex justify-between">
                     <span>Shipping</span>
-                    <span className="text-gold-dark font-medium uppercase text-[10px] tracking-wider">Free</span>
+                    {finalTotal >= FREE_SHIPPING_MIN ? (
+                      <span className="text-gold-dark font-medium uppercase text-[10px] tracking-wider">Free</span>
+                    ) : (
+                      <span className="text-[11px]">{'\u20B9'}99 to {'\u20B9'}149, at checkout</span>
+                    )}
                   </div>
+                  {finalTotal < FREE_SHIPPING_MIN && (
+                    <p className="text-[10px] text-gold-dark">Add {'\u20B9'}{(FREE_SHIPPING_MIN - finalTotal).toLocaleString('en-IN')} more for free shipping.</p>
+                  )}
                   <div className="flex justify-between text-base font-serif text-charcoal font-medium pt-2 border-t border-gold/30 items-baseline">
-                    <span>Total</span>
+                    <span>Total{finalTotal < FREE_SHIPPING_MIN && <span className="ml-1 font-sans text-[10px] text-charcoal/50">+ shipping</span>}</span>
                     <span className="gold-metallic-text font-serif text-lg font-semibold">₹{finalTotal.toLocaleString('en-IN')}</span>
                   </div>
                 </div>
 
                 <button
                   onClick={() => {
-                    triggerToast(`Order confirmed for ₹${finalTotal.toLocaleString('en-IN')}! Preparing dispatch from Varanasi.`);
-                    setCart([]);
                     setIsCartOpen(false);
+                    navigateTo('checkout');
                   }}
                   className="w-full py-4 bg-burgundy hover:bg-[#581720] text-[#FAF6F0] rounded-full text-xs font-medium tracking-[0.24em] uppercase transition-all shadow-[0_4px_20px_rgba(197,155,75,0.3)] hover:shadow-[0_6px_25px_rgba(197,155,75,0.45)] border border-gold/50 flex items-center justify-center gap-2 cursor-pointer"
                 >
@@ -1419,7 +1469,7 @@ export default function App() {
                   <ArrowRight className="w-3.5 h-3.5 text-gold-light" />
                 </button>
                 <p className="text-[10px] text-center text-charcoal/50">
-                  Protected by 100% Pure Mulberry Silk &amp; GI Tag Warranty
+                  Easy returns and exchanges within 7 days. <a href="#returns" onClick={() => setIsCartOpen(false)} className="underline underline-offset-2">Policy</a>
                 </p>
               </div>
             )}

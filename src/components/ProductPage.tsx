@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Clock, Heart, ShoppingBag, Sparkles, Truck, ShieldCheck, Gift, Bell } from 'lucide-react';
 import type { Product } from '../types';
 import { CompleteLook } from './CompleteLook';
+import { COUNTRY_OF_ORIGIN, REGISTERED_ADDRESS, SELLER_NAME } from '../lib/company';
+import { SHIPPING_SUMMARY } from '../lib/checkout';
 
 interface ProductPageProps {
   product: Product;
@@ -59,10 +61,10 @@ export const ProductPage: React.FC<ProductPageProps> = ({
   const categoryLabel = product.category === 'blouses' ? 'Blouses' : 'Sarees';
 
   const specs: Array<[string, string]> = [
-    ['Fabric', product.fabric || '100% Pure Mulberry Silk'],
+    ...(product.fabric?.trim() ? ([['Fabric', product.fabric.trim()]] as Array<[string, string]>) : []),
     ...(product.weaveType ? ([['Weave', product.weaveType]] as Array<[string, string]>) : []),
     ...(product.subCategory ? ([['Type', product.subCategory]] as Array<[string, string]>) : []),
-    ['Origin', 'Varanasi, India'],
+    ...(product.category === 'sarees' ? ([['Size & dimensions', 'Free size']] as Array<[string, string]>) : []),
   ];
 
   const actionLabel = isOut ? 'Notify When Available' : 'Add to Bag';
@@ -80,13 +82,13 @@ export const ProductPage: React.FC<ProductPageProps> = ({
         <span className="text-burgundy font-medium truncate max-w-[50vw] normal-case tracking-normal capitalize">{product.name}</span>
       </nav>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
         {/* Gallery */}
-        <div className="lg:col-span-7">
-          <div className="lg:sticky lg:top-40 flex flex-col-reverse lg:flex-row gap-3 lg:gap-4">
+        <div className="lg:col-span-6">
+          <div className="lg:sticky lg:top-40 flex flex-col-reverse lg:flex-row lg:justify-center gap-3 lg:gap-4">
             {gallery.length > 1 && (
               <div
-                className="flex lg:flex-col gap-2.5 overflow-x-auto lg:overflow-y-auto lg:max-h-[640px] pb-1 lg:pb-0 scrollbar-none lg:w-20 shrink-0"
+                className="flex lg:flex-col gap-2.5 overflow-x-auto lg:overflow-y-auto lg:max-h-[min(calc(100dvh-15rem),600px)] pb-1 lg:pb-0 scrollbar-none lg:w-20 shrink-0"
                 role="tablist"
                 aria-label="Product photos"
               >
@@ -109,7 +111,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
             )}
 
             <div
-              className="relative flex-1 aspect-[3/4] sm:aspect-[4/5] lg:aspect-[3/4] max-h-[78vh] mx-auto w-full overflow-hidden rounded-2xl border border-gold/30 bg-[#EFE9E0] shadow-[0_10px_40px_-18px_rgba(67,23,29,0.35)] touch-pan-y"
+              className="relative aspect-[3/4] w-full max-w-[420px] mx-auto lg:mx-0 lg:w-auto lg:max-w-none lg:h-[min(calc(100dvh-15rem),600px)] lg:min-h-[300px] overflow-hidden rounded-2xl border border-gold/30 bg-[#EFE9E0] shadow-[0_10px_40px_-18px_rgba(67,23,29,0.35)] touch-pan-y"
               onTouchStart={(e) => { touchX.current = e.touches[0].clientX; }}
               onTouchEnd={(e) => {
                 if (touchX.current === null) return;
@@ -159,7 +161,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
         </div>
 
         {/* Details */}
-        <div className="lg:col-span-5 flex flex-col">
+        <div className="lg:col-span-6 flex flex-col">
           <div className="flex items-center gap-1.5 mb-2">
             <span className="text-[10px] tracking-[0.28em] uppercase text-gold-dark font-sans font-semibold">
               {product.subCategory || product.fabric || 'Authentic Banarasi Silk'}
@@ -253,10 +255,20 @@ export const ProductPage: React.FC<ProductPageProps> = ({
 
           {/* Reassurance */}
           <ul className="space-y-3 text-xs text-charcoal/70">
-            <li className="flex items-start gap-3"><ShieldCheck className="w-4 h-4 mt-0.5 text-gold-dark shrink-0" /><span>Silk Mark certified 100% pure Mulberry silk, handcrafted in Varanasi.</span></li>
-            <li className="flex items-start gap-3"><Truck className="w-4 h-4 mt-0.5 text-gold-dark shrink-0" /><span>Free insured shipping, delivered in protective luxury packaging.</span></li>
+            <li className="flex items-start gap-3"><Truck className="w-4 h-4 mt-0.5 text-gold-dark shrink-0" /><span>{SHIPPING_SUMMARY}</span></li>
             <li className="flex items-start gap-3"><Gift className="w-4 h-4 mt-0.5 text-gold-dark shrink-0" /><span>Free fall and pico, with optional gift box and personal note at checkout.</span></li>
+            <li className="flex items-start gap-3"><ShieldCheck className="w-4 h-4 mt-0.5 text-gold-dark shrink-0" /><span>Easy returns and exchanges within 7 days of delivery. <a href="#returns" className="text-burgundy underline underline-offset-2">Read the policy</a></span></li>
           </ul>
+
+          {/* Manufacturing information */}
+          <div className="mt-6 rounded-xl border border-gold/25 bg-white/60 p-4">
+            <h2 className="mb-2 text-[10px] font-semibold uppercase tracking-[0.22em] text-gold-dark">Manufacturing information</h2>
+            <dl className="space-y-1.5 text-xs text-charcoal/75">
+              <div className="flex gap-3"><dt className="w-40 shrink-0 text-charcoal/50">Country of origin</dt><dd>{COUNTRY_OF_ORIGIN}</dd></div>
+              <div className="flex gap-3"><dt className="w-40 shrink-0 text-charcoal/50">Manufactured &amp; packed by</dt><dd>{SELLER_NAME}</dd></div>
+              <div className="flex gap-3"><dt className="w-40 shrink-0 text-charcoal/50">Registered address</dt><dd>{REGISTERED_ADDRESS}</dd></div>
+            </dl>
+          </div>
 
           {product.category === 'sarees' && <CompleteLook product={product} />}
         </div>

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronRight, Grid3x3, LayoutGrid, SlidersHorizontal, X } from 'lucide-react';
 import type { Product } from '../types';
+import { COLLECTION_GROUPS } from '../lib/collections';
 import { formatINR } from '../lib/format';
 
 /* ------------------------------------------------------------------ */
@@ -19,6 +20,7 @@ const SORTS: Array<{ value: SortKey; label: string; short: string }> = [
 
 interface Filters {
   categories: string[];
+  collections: string[];
   fabrics: string[];
   colours: string[];
   minPrice: string;
@@ -26,9 +28,10 @@ interface Filters {
   inStockOnly: boolean;
 }
 
-const EMPTY_FILTERS: Filters = { categories: [], fabrics: [], colours: [], minPrice: '', maxPrice: '', inStockOnly: false };
+const EMPTY_FILTERS: Filters = { categories: [], collections: [], fabrics: [], colours: [], minPrice: '', maxPrice: '', inStockOnly: false };
 
-type Facet = 'categories' | 'fabrics' | 'colours' | 'price' | 'stock';
+type Facet = 'categories' | 'collections' | 'fabrics' | 'colours' | 'price' | 'stock';
+type ListFacet = 'categories' | 'collections' | 'fabrics' | 'colours';
 
 const norm = (s: string) => s.trim().toLowerCase();
 
@@ -92,6 +95,7 @@ const coloursOf = (p: Product): Set<string> => {
 
 function matches(p: Product, f: Filters, skip?: Facet): boolean {
   if (skip !== 'categories' && f.categories.length && !f.categories.includes(p.subCategory || '')) return false;
+  if (skip !== 'collections' && f.collections.length && !f.collections.some((c) => p.collections.includes(c))) return false;
   if (skip !== 'fabrics' && f.fabrics.length && !f.fabrics.includes(norm(p.fabric || ''))) return false;
   if (skip !== 'colours' && f.colours.length) {
     const have = coloursOf(p);
@@ -153,6 +157,7 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
 function FilterPanel({
   categoryHeading,
   categories,
+  collections,
   fabrics,
   colours,
   bounds,
@@ -164,16 +169,18 @@ function FilterPanel({
 }: {
   categoryHeading: string;
   categories: Option[];
+  /** Grouped like the header menu (Craft Traditions, Mood, Season, Occasion). Only groups with options are shown. */
+  collections: Array<{ id: string; title: string; options: Option[] }>;
   fabrics: Option[];
   colours: Option[];
   bounds: { min: number; max: number };
   filters: Filters;
-  onToggle: (facet: 'categories' | 'fabrics' | 'colours', key: string) => void;
+  onToggle: (facet: ListFacet, key: string) => void;
   onPrice: (which: 'minPrice' | 'maxPrice', value: string) => void;
   onStock: (v: boolean) => void;
   stockCount: number;
 }) {
-  const checkRow = (facet: 'categories' | 'fabrics', o: Option, selected: boolean) => (
+  const checkRow = (facet: 'categories' | 'collections' | 'fabrics', o: Option, selected: boolean) => (
     <li key={o.key}>
       <label className={`flex items-center gap-3 py-1.5 text-sm ${o.count === 0 && !selected ? 'opacity-40' : 'cursor-pointer'}`}>
         <input
@@ -196,7 +203,18 @@ function FilterPanel({
           <ul>{categories.map((o) => checkRow('categories', o, filters.categories.includes(o.key)))}</ul>
         </Group>
       )}
-
+      {collections.length > 0 && (
+        <Group title="Collection">
+          <div className="space-y-3">
+            {collections.map((g) => (
+              <div key={g.id}>
+                <p className="mb-0.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-gold-dark">{g.title}</p>
+                <ul>{g.options.map((o) => checkRow('collections', o, filters.collections.includes(o.key)))}</ul>
+              </div>
+            ))}
+          </div>
+        </Group>
+      )}
       {colours.length > 0 && (
         <Group title="Colour">
           <ul>
@@ -340,6 +358,22 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
     }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [products, filters, knownCategories]);
+  const collectionGroups = useMemo(
+    () =>
+      COLLECTION_GROUPS.map((g) => ({
+        id: g.id,
+        title: g.title,
+        options: g.items
+          .filter((item) => products.some((p) => p.collections.includes(item.slug)))
+          .map((item) => ({
+            key: item.slug,
+            label: item.name,
+            count: products.filter((p) => p.collections.includes(item.slug) && matches(p, filters, 'collections')).length,
+          })),
+      })).filter((g) => g.options.length > 0),
+    [products, filters],
+  );
+
   const fabricOptions = useMemo<Option[]>(() => {
     const labels = new Map<string, string>();
     products.forEach((p) => {
@@ -366,7 +400,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
   const visible = useMemo(() => sortProducts(products.filter((p) => matches(p, filters)), sort), [products, filters, sort]);
 
   /* ----- handlers ----- */
-  const toggle = (facet: 'categories' | 'fabrics' | 'colours', key: string) =>
+  const toggle = (facet: ListFacet, key: string) =>
     setFilters((f) => ({ ...f, [facet]: f[facet].includes(key) ? f[facet].filter((k) => k !== key) : [...f[facet], key] }));
   const setPrice = (which: 'minPrice' | 'maxPrice', value: string) => setFilters((f) => ({ ...f, [which]: value }));
   const setStock = (v: boolean) => setFilters((f) => ({ ...f, inStockOnly: v }));
@@ -375,6 +409,11 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
   const chips: Array<{ id: string; label: string; remove: () => void }> = [
     ...filters.categories.map((k) => ({ id: 'c' + k, label: categoryLabel(k), remove: () => toggle('categories', k) })),
     ...filters.colours.map((k) => ({ id: 'l' + k, label: colourOptions.find((o) => o.key === k)?.label || k, remove: () => toggle('colours', k) })),
+    ...filters.collections.map((k) => ({
+      id: 'k' + k,
+      label: collectionGroups.flatMap((g) => g.options).find((o) => o.key === k)?.label || k,
+      remove: () => toggle('collections', k),
+    })),
     ...filters.fabrics.map((k) => ({ id: 'f' + k, label: fabricOptions.find((o) => o.key === k)?.label || k, remove: () => toggle('fabrics', k) })),
     ...(filters.minPrice || filters.maxPrice
       ? [
@@ -406,6 +445,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
     <FilterPanel
       categoryHeading={categoryHeading}
       categories={catOptions}
+      collections={collectionGroups}
       fabrics={fabricOptions}
       colours={colourOptions}
       bounds={bounds}

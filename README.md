@@ -34,6 +34,9 @@ Only use the publishable (anon) key. Never put the secret/service-role key in a 
    Then do the same with `supabase/migrations/20261118000100_reviews_legacy_columns.sql` (fixes "null value in column review_content" when saving reviews).
  Then also run `supabase/migrations/20261118000200_collections_and_look_requests.sql` (adds the Craft / Mood / Season / Occasion collections on products and the table for the storefront's "complete your look" requests).
  Then run `supabase/migrations/20261118000300_product_drafts.sql` (adds draft products, used by Admin, Products, **Bulk add**: drop many photos at once and each becomes a draft product that stays hidden from the store until you add the real details and publish it).
+   Then run `supabase/migrations/20261118000400_hero_slides.sql` (adds Admin, **Home banner**: the photos that rotate every 5 seconds in the arch on the home page).
+   Then run `supabase/migrations/20261118000500_checkout_orders.sql` (saves each checkout as an order and adds order count and revenue to the dashboard).
+ Then run `supabase/migrations/20261118000600_shipping_charges.sql` (adds shipping to orders: free from Rs 1,999, otherwise Rs 99 to Bihar/Jharkhand and Rs 149 elsewhere).
    The first file copies the existing tables into a `backup_20261118` schema, runs in a single transaction, and does not drop or delete anything.
 2. Authentication → Users → **Add user** (email + strong password, tick *Auto Confirm User*).
 3. Edit the email in `supabase/bootstrap_owner.sql`, then copy its contents into the SQL Editor and run them. That account is now the store owner.
